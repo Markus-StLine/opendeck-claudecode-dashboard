@@ -1,0 +1,72 @@
+# opendeck-claudecode-dashboard
+
+Plugin OpenDeck / Stream Deck per controllare i limiti di Claude Code (Pro) e rispondere alle richieste di Claude dal deck. Non ufficiale.
+
+![Anteprima dei tasti](docs/anteprima.png)
+
+## Installazione
+
+```bash
+./install.py
+```
+
+Poi riavvia OpenDeck, trascina le azioni della categoria **ClaudeCode Dashboard** sui tasti e apri una nuova sessione di Claude Code. Per rimuovere: `./install.py --uninstall`.
+
+L'installer copia il plugin in `~/.config/opendeck/plugins/`, gli script in `~/.claude/claude-deck/` e aggiunge gli hook a `~/.claude/settings.json` (con backup, senza toccare quelli esistenti). Richiede Node 22+, `curl` e `python3`.
+
+## Tasti
+
+| Azione | Pressione breve | Pressione lunga |
+|---|---|---|
+| Limiti | cambia 5 ore / 7 giorni | aggiorna |
+| Richiesta | pagina successiva del testo | passa alla richiesta successiva |
+| Consenti | consente (o conferma la scelta multipla) | |
+| Nega | nega | |
+| Consenti sempre | consente e salva la regola proposta da Claude Code (spento se non ne propone) | |
+| Opzione risposta | sceglie / seleziona l'opzione | |
+| Sessioni | azzera "in attesa" e "finite" | |
+| Modo | attiva / disattiva il manuale forzato | |
+| Modello | passa al modello successivo | |
+
+Disposizione consigliata (5×3): `Limiti 5h, Limiti 7g, Sessioni, Richiesta` / `Consenti, Nega, Sempre` / 4 tasti `Opzione risposta`. I tasti opzione si numerano da soli, da sinistra a destra e dall'alto in basso. Ogni tasto Limiti ricorda la propria finestra.
+
+Le richieste vengono inoltrate solo se sul profilo visibile ci sono Consenti o Nega (per le domande, i tasti Opzione).
+
+## Tasto Modo
+
+- **MANUALE forzato** (giallo): Claude Code chiede conferma per comandi, modifiche ai file, accessi web e strumenti MCP, anche in una sessione in automatico.
+- **Spento**: vale il modo scelto nell'app; il tasto mostra **DA APP** e sotto l'ultimo modo ricevuto (`ora: automatico`, `ora: manuale`…).
+
+Per lavorare alternando i due, lascia la sessione in automatico e usa il tasto. Il deck può solo aggiungere conferme: non porta mai in automatico una sessione impostata in manuale. Lo stato vale per tutte le sessioni, resta attivo anche con OpenDeck chiuso e si memorizza in `~/.claude/claude-deck/manual`.
+
+## Tasto Modello
+
+Alterna `default`, `opus`, `sonnet`, `haiku`, `fable` scrivendo il campo `model` di `~/.claude/settings.json`. Vale per le **nuove sessioni da terminale**: le sessioni già aperte non cambiano e l'app desktop usa il proprio selettore. La disponibilità dei modelli dipende dal tuo piano. L'elenco si può cambiare con l'impostazione `models` del tasto.
+
+## Limiti: da dove arrivano
+
+L'app desktop di Claude non espone il proprio accesso, quindi serve una di queste due fonti:
+
+1. **Login da terminale** (consigliato): esegui una volta `claude auth login`. Il plugin legge `~/.claude/.credentials.json` e interroga `api.anthropic.com/api/oauth/usage` ogni 2 minuti. Il token non viene mai modificato né rinnovato: se il tasto mostra SCADUTO, apri Claude Code da terminale. L'endpoint non è documentato e può cambiare.
+2. **Statusline** (solo Claude Code da terminale): `./install.py --statusline`. I limiti si aggiornano mentre usi la CLI.
+
+Se `claude` non è nel PATH, installa la CLI di Claude Code; quella inclusa nell'app desktop è in `~/.config/Claude/claude-code/<versione>/<hash>/claude`.
+
+## Sicurezza
+
+- Il plugin ascolta solo sul socket Unix `$XDG_RUNTIME_DIR/claude-deck.sock`, leggibile solo dal tuo utente. Nessuna porta di rete.
+- Se il plugin è spento, gli hook non fanno nulla. Dopo circa 10 minuti senza risposta la richiesta lascia il deck, senza decidere.
+- Le pressioni nei primi 0,7 s di una nuova richiesta sono ignorate.
+- Il bordo rosso e la scritta PERICOLOSO (basta comunque una pressione breve) si basano su un elenco di comandi noti (`rm -rf`, `sudo`, `git push --force`…): è un aiuto, non una garanzia. Leggi tutte le pagine prima di consentire.
+- Per le modifiche ai file il tasto mostra il percorso, non il contenuto: controllalo a schermo.
+
+## Limitazioni note
+
+- Test automatico con OpenDeck e hook simulati: `node test/e2e.js`. Dal vivo (app desktop) sono confermati Consenti, Nega, Consenti sempre e la risposta a una domanda a scelta singola; la scelta multipla è ancora da provare con un deck reale.
+- Secondo la documentazione, nell'app desktop deck e dialogo a schermo funzionano in parallelo (vince il primo). Per la CLI interattiva non è esplicitato.
+- Se neghi una richiesta a schermo, può restare sul deck fino alla fine del turno.
+- Altri hook `PermissionRequest` restano attivi in parallelo: il primo che decide vince.
+
+## Licenza
+
+[MIT](LICENSE). Progetto non ufficiale, non affiliato ad Anthropic.

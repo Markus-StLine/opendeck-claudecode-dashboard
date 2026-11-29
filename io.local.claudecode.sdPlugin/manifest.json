@@ -1,0 +1,169 @@
+{
+  "Name": "OpenDeck ClaudeCode Dashboard",
+  "Description": "Limiti, richieste e modello di Claude Code dal deck. Progetto non ufficiale.",
+  "Author": "local",
+  "Version": "1.4.0",
+  "Category": "ClaudeCode Dashboard",
+  "CategoryIcon": "imgs/icon",
+  "Icon": "imgs/icon",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.0"
+  },
+  "OS": [
+    {
+      "Platform": "linux"
+    }
+  ],
+  "CodePath": "plugin.js",
+  "CodePathLin": "run.sh",
+  "Nodejs": {
+    "Version": "24"
+  },
+  "Actions": [
+    {
+      "Name": "Limiti",
+      "UUID": "io.local.claudecode.limits",
+      "Icon": "imgs/limits",
+      "Tooltip": "Percentuale usata 5h / 7d. Premi: cambia finestra. Tieni premuto: aggiorna.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/limits",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "Name": "Richiesta",
+      "UUID": "io.local.claudecode.request",
+      "Icon": "imgs/request",
+      "Tooltip": "Richiesta in attesa. Premi: scorri il testo. Tieni premuto: passa alla successiva.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/request",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "Name": "Consenti",
+      "UUID": "io.local.claudecode.allow",
+      "Icon": "imgs/allow",
+      "Tooltip": "Consente la richiesta mostrata.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/allow",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "Name": "Nega",
+      "UUID": "io.local.claudecode.deny",
+      "Icon": "imgs/deny",
+      "Tooltip": "Nega la richiesta mostrata.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/deny",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "Name": "Consenti sempre",
+      "UUID": "io.local.claudecode.always",
+      "Icon": "imgs/always",
+      "Tooltip": "Consente e salva la regola proposta da Claude Code.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/always",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "Name": "Opzione risposta",
+      "UUID": "io.local.claudecode.option",
+      "Icon": "imgs/option",
+      "Tooltip": "Risponde alle domande di Claude.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/option",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "Name": "Sessioni",
+      "UUID": "io.local.claudecode.sessions",
+      "Icon": "imgs/sessions",
+      "Tooltip": "Stato delle sessioni Claude Code. Premi: azzera le notifiche.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/sessions",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "Name": "Modo",
+      "UUID": "io.local.claudecode.mode",
+      "Icon": "imgs/mode",
+      "Tooltip": "Premi: forza la conferma manuale / torna al modo scelto nell'app.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/mode",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "Name": "Modello",
+      "UUID": "io.local.claudecode.model",
+      "Icon": "imgs/model",
+      "Tooltip": "Premi: cambia il modello predefinito per le nuove sessioni da terminale.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/model",
+          "ShowTitle": false
+        }
+      ]
+    }
+  ]
+}

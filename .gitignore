@@ -1,0 +1,7 @@
+.claude/
+*.log
+*.deck-tmp
+*.bak*
+.credentials.json
+__pycache__/
+node_modules/
