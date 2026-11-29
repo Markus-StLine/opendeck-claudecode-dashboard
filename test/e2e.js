@@ -42,6 +42,12 @@ function read(d) {
   }
 }
 
+// Attende che il tasto mostri il contenuto atteso (i runner lenti ridisegnano in ritardo).
+async function shows(key, pattern) {
+  for (let i = 0; i < 100 && !pattern.test(images[key]); i++) await sleep(50);
+  assert.match(images[key], pattern);
+}
+
 async function press(context, ms = 50) {
   frame({ event: "keyDown", context }); await sleep(ms); frame({ event: "keyUp", context }); await sleep(120);
 }
@@ -88,21 +94,21 @@ async function main() {
   const layout = ["limits", "request", "allow", "deny", "always", "sessions", "option", "option", "option"];
   layout.forEach((kind, i) => frame({ event: "willAppear", context: i < 6 ? kind : `opt${i - 5}`, action: `io.local.claudecode.${kind}`, device: "d", payload: { settings: {}, coordinates: { row: Math.floor(i / 3), column: i % 3 } } }));
   await sleep(400);
-  assert.match(images.limits, /LOGIN/);
+  await shows("limits", /LOGIN/);
 
   const reset = Math.floor(Date.now() / 1000) + 3600;
   await hook("statusline", { model: { display_name: "M" }, rate_limits: { five_hour: { used_percentage: 42, resets_at: reset }, seven_day: { used_percentage: 93, resets_at: reset } } });
   await sleep(400);
-  assert.match(images.limits, />42<tspan/);
+  await shows("limits", />42<tspan/);
   const shots = { limiti: images.limits };
   await press("limits");
-  assert.match(images.limits, />93<tspan/);
+  await shows("limits", />93<tspan/);
 
   // Consenti, con protezione dalle pressioni immediate.
   let p = hook("permission", perm("npm test"));
   await sleep(250);
   await press("allow");
-  assert.match(images.request, /npm test/);
+  await shows("request", /npm test/);
   await sleep(700);
   shots.richiesta = images.request; shots.consenti = images.allow;
   await press("allow");
@@ -115,12 +121,12 @@ async function main() {
   // Comando pericoloso: segnalato, ma basta una pressione breve.
   p = hook("permission", perm("Remove-Item -Recurse -Force C:/x", { tool_name: "PowerShell" }));
   await sleep(1100);
-  assert.match(images.allow, /PERICOLOSO/);
+  await shows("allow", /PERICOLOSO/);
   await press("deny");
   await p;
 
   p = hook("permission", perm("sudo rm -rf /tmp/x <&>"));
-  await sleep(1100); assert.match(images.allow, /PERICOLOSO/);
+  await sleep(1100); await shows("allow", /PERICOLOSO/);
   shots.pericolo = images.request;
   await press("allow");
     assert.equal((await decision(p)).behavior, "allow");
@@ -139,7 +145,7 @@ async function main() {
   // Hook interrotto da Claude Code: la richiesta sparisce.
   p = hook("permission", perm("echo interrotto"));
   await sleep(300); p.kill(); await sleep(400);
-  assert.match(images.request, /nessuna richiesta/);
+  await shows("request", /nessuna richiesta/);
 
   // Domande: singola, poi a scelta multipla.
   const questions = [
@@ -159,17 +165,17 @@ async function main() {
 
   await hook("event", { hook_event_name: "Stop", session_id: "s1", cwd: "/x/progetto" });
   await sleep(400);
-  assert.match(images.sessions, /1 finite/);
+  await shows("sessions", /1 finite/);
   shots.sessioni = images.sessions;
 
   // Modo: il tasto attiva e disattiva il manuale forzato letto dall'hook.
   frame({ event: "willAppear", context: "mode", action: "io.local.claudecode.mode", device: "d", payload: { settings: {}, coordinates: { row: 3, column: 0 } } });
   await hook("event", { hook_event_name: "UserPromptSubmit", session_id: "s1", cwd: "/x/progetto", permission_mode: "auto" });
   await sleep(400);
-  assert.match(images.mode, />DA APP<.*>ora: automatico</);
+  await shows("mode", />DA APP<.*>ora: automatico</);
   assert.equal((await hook("mode", {})).out, "");
   await press("mode");
-  assert.match(images.mode, /forzato dal deck/);
+  await shows("mode", /forzato dal deck/);
   shots.modo = images.mode;
   assert.equal(JSON.parse((await hook("mode", {})).out).hookSpecificOutput.permissionDecision, "ask");
   await press("mode");
@@ -181,7 +187,7 @@ async function main() {
   frame({ event: "willAppear", context: "model", action: "io.local.claudecode.model", device: "d", payload: { settings: {}, coordinates: { row: 3, column: 1 } } });
   await press("model");
   assert.deepEqual(saved(), { hooks: { Stop: [] }, model: "opus" });
-  assert.match(images.model, />OPUS</);
+  await shows("model", />OPUS</);
   shots.modello = images.model;
   for (let i = 0; i < 4; i++) await press("model");
   assert.deepEqual(saved(), { hooks: { Stop: [] } });

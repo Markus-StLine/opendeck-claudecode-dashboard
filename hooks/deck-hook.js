@@ -48,7 +48,7 @@ async function main() {
   if (kind === "mode") {
     if (fs.existsSync(manualFlag)) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "Manuale forzato dal deck" } }));
   } else if (kind === "statusline") {
-    await post("statusline", body, 1000);
+    await post("statusline", body, 2000);
     process.stdout.write(statusLine(body));
   } else if (kind === "permission") process.stdout.write(await post("permission", body, 600_000));
   else if (kind === "event") await post("event", body, 3000);
