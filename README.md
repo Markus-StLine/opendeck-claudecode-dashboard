@@ -6,24 +6,37 @@ An unofficial OpenDeck plugin to watch your Claude Code (Pro) usage limits and a
 
 ## Installation
 
-Requires OpenDeck, Claude Code and Node 22+.
+Requires [OpenDeck](https://github.com/nekename/OpenDeck), Claude Code and Node 22+.
+
+### Guided setup (Windows and macOS)
+
+1. Install OpenDeck and Node.js, then download `opendeck-claudecode-dashboard-<version>-setup.zip` from the [latest release](https://github.com/Markus-StLine/opendeck-claudecode-dashboard/releases/latest) and extract it.
+2. Double-click `setup-windows.cmd` (Windows) or `setup-macos.command` (macOS).
+
+It installs the plugin and the hooks, then offers to install the Claude Code command line if it is missing, to log you in and to reload the plugin in OpenDeck. It asks before each of these steps; you complete the login in your browser, and passwords and tokens are handled by Claude Code only. At the end it lists what is left to do, such as dragging the keys onto your profile.
+
+Because the files come from the internet, Windows SmartScreen or macOS Gatekeeper may stop the first launch. Check where you downloaded them from, then allow it (Windows: **More info → Run anyway**; macOS: **System Settings → Privacy & Security → Open Anyway**), or run `node install.js --setup` from a terminal in the extracted folder.
+
+### From a clone (any system)
 
 ```bash
 git clone https://github.com/Markus-StLine/opendeck-claudecode-dashboard.git
 ```
 
 ```bash
-node opendeck-claudecode-dashboard/install.js
+node opendeck-claudecode-dashboard/install.js --setup
 ```
 
-Then restart OpenDeck, drag the actions of the **ClaudeCode Dashboard** category onto your keys and open a new Claude Code session.
+Follow the final list: restart or reload OpenDeck, drag the actions of the **ClaudeCode Dashboard** category onto your keys and open a new Claude Code session. Leave out `--setup` to only install.
 
 The installer copies the plugin to the OpenDeck plugins folder, copies the hook scripts to `~/.claude/claude-deck/` and adds the hooks to `~/.claude/settings.json` (with a backup, leaving your existing hooks untouched). To remove everything, run the same script with `--uninstall`. If your plugins folder is not the default one, use `--plugins-dir`.
 
-From version 0.1.1 the [release](https://github.com/Markus-StLine/opendeck-claudecode-dashboard/releases/latest) package is a single `.streamDeckPlugin` file: install it from OpenDeck, then install the hooks (needed for requests, sessions and the Mode key) with the script inside the plugin:
+### From OpenDeck
+
+The release also has a `.streamDeckPlugin` file: install it from OpenDeck, then install the hooks (needed for requests, sessions and the Mode key) with the script inside the plugin (add `--setup` for the guided steps):
 
 ```bash
-node ~/.config/opendeck/plugins/io.github.markus-stline.claudecode-dashboard.sdPlugin/setup/install.js
+node ~/.config/opendeck/plugins/io.github.markus-stline.claudecode-dashboard.sdPlugin/setup/install.js --setup
 ```
 
 That path is the Linux one; see below for macOS and Windows. Release v0.1 (0.1.0) is the older, Italian-only, Linux-only build.
@@ -47,12 +60,12 @@ Pull requests with new languages are welcome.
 | System | Status |
 |---|---|
 | Linux | tested on real hardware (0.1.0; in 0.1.1 the Allow key and the language menu) |
-| Windows | tested on real hardware (0.1.1): installation of the `.streamDeckPlugin` from OpenDeck, hooks, Allow, Deny, Always allow, single and multiple choice questions, Limits, Sessions, Mode, Model and language |
-| macOS | **experimental**: automated tests only, not tried with OpenDeck and a real deck |
+| Windows | tested on real hardware (0.1.1; the guided setup and the long press on Model, new in 0.1.2, only in automated tests): installation of the `.streamDeckPlugin` from OpenDeck, hooks, Allow, Deny, Always allow, single and multiple choice questions, Limits, Sessions, Mode, Model and language |
+| macOS | tried on an Intel machine (0.1.2): guided setup, Allow, Deny, Always allow, single and multiple choice questions, Limits, Mode and opening the model menu with a long press; not tried on Apple Silicon |
 
 Only [OpenDeck](https://github.com/nekename/OpenDeck) is supported: the official Elgato Stream Deck software is not supported. Close that software before using OpenDeck.
 
-Plugin folders used by the installer: `~/.config/opendeck/plugins` (Linux), `~/Library/Application Support/opendeck/plugins` (macOS), `%APPDATA%\opendeck\plugins` (Windows). They come from OpenDeck's configuration (identifier `opendeck`); the macOS one has not been tried on a real system. On macOS and Windows, `node` (22+) must be in the PATH seen by OpenDeck. On macOS the limits are read from the `Claude Code-credentials` Keychain item (undocumented name): the system asks for permission on first access.
+Plugin folders used by the installer: `~/.config/opendeck/plugins` (Linux), `~/Library/Application Support/opendeck/plugins` (macOS), `%APPDATA%\opendeck\plugins` (Windows). They come from OpenDeck's configuration (identifier `opendeck`). On macOS and Windows, `node` (22+) must be in the PATH seen by OpenDeck. On macOS the limits are read from the `Claude Code-credentials` Keychain item (undocumented name): the system asks for permission on first access.
 
 ## Keys
 
@@ -66,7 +79,7 @@ Plugin folders used by the installer: `~/.config/opendeck/plugins` (Linux), `~/L
 | Answer option | choose / select the option | |
 | Sessions | clear "waiting" and "done" | |
 | Mode | turn forced manual mode on / off | |
-| Model | switch to the next model | |
+| Model | next default model (terminal) | macOS, Windows: open the model menu of the Claude app |
 
 Suggested layout (5×3): `Limits 5h, Limits 7d, Sessions, Request` / `Allow, Deny, Always allow` / 4 `Answer option` keys. Option keys number themselves, left to right and top to bottom. Each Limits key remembers its own window.
 
@@ -82,6 +95,8 @@ To alternate between the two, leave the session in auto mode and use the key. Th
 ## Model key
 
 Cycles through `default`, `opus`, `sonnet`, `haiku`, `fable` by writing the `model` field of `~/.claude/settings.json`. It applies to **new terminal sessions**: open sessions don't change and the desktop app uses its own selector. Model availability depends on your plan. The list can be changed with the key's `models` setting.
+
+**Desktop app:** a short press does not affect it, not even for new chats, because the app chooses the model of the sessions it starts. On **macOS and Windows**, hold the key instead: the Claude app comes to the front and the key sends its shortcut for the model menu (`Cmd+Shift+I` / `Ctrl+Shift+I`); you then pick the model there. In our macOS test the app did not keep that choice for new chats. Nothing is typed unless Claude is the front application; otherwise the key says why. On macOS the first time asks for permission: allow OpenDeck to control **System Events** and enable it under **System Settings → Privacy & Security → Accessibility**. That permission lets OpenDeck, including its plugins, send keys to your Mac. On Linux a long press behaves like a short one.
 
 ## Where the limits come from
 

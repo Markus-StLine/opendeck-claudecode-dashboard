@@ -13,6 +13,10 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-"));
 const windows = process.platform === "win32";
 const channel = (name) => (windows ? `\\\\.\\pipe\\${path.basename(tmp)}-${name}` : path.join(tmp, `${name}.sock`));
 const env = { ...process.env, CLAUDE_DECK_SOCKET: channel("s"), CLAUDE_CONFIG_DIR: tmp, CLAUDE_DECK_DEBUG: "1", LC_ALL: "en_US.UTF-8" };
+// A long press on the Model key runs this script instead of typing into a real application.
+const menuLog = path.join(tmp, "menu.log"), menuExit = path.join(tmp, "menu.exit"), menuRunner = path.join(tmp, "menu.js");
+fs.writeFileSync(menuRunner, `const fs=require("fs");fs.appendFileSync(${JSON.stringify(menuLog)},"x");process.exit(fs.existsSync(${JSON.stringify(menuExit)})?+fs.readFileSync(${JSON.stringify(menuExit)}):0)`);
+Object.assign(env, { CLAUDE_DECK_PLATFORM: "darwin", CLAUDE_DECK_MENU_RUNNER: menuRunner });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const images = {}, events = [];
 let socket, child;
@@ -220,6 +224,29 @@ async function main() {
   fs.writeFileSync(file, "{broken");
   await press("model");
   assert.equal(fs.readFileSync(file, "utf8"), "{broken");
+
+  // Long press (macOS, Windows): opens the app menu and leaves the settings alone.
+  const opened = () => (fs.existsSync(menuLog) ? fs.readFileSync(menuLog, "utf8") : "");
+  fs.writeFileSync(file, "{}");
+  await shows("model", />CLI · hold: app</);
+  assert.equal(opened(), "", "short presses send nothing to the app");
+  await press("model", 900);
+  for (let i = 0; i < 100 && opened() !== "x"; i++) await sleep(50);
+  assert.equal(opened(), "x");
+  assert.equal(fs.readFileSync(file, "utf8"), "{}");
+  fs.writeFileSync(menuExit, "2");
+  await press("model", 900);
+  await shows("model", />open Claude</);
+  assert.ok(events.some((e) => e.event === "showAlert" && e.context === "model"));
+  await sleep(3200);
+  await shows("model", />CLI · hold: app</);
+
+  // The real system script, on a runner without the Claude app: nothing must be typed.
+  if (process.platform !== "linux") {
+    process.env.CLAUDE_DECK_PLATFORM = process.platform;
+    const result = await require(path.join(dashboard, "lib", "model")).open();
+    assert.ok((windows ? ["closed"] : ["closed", "denied", "failed"]).includes(result), result);
+  }
 
   if (process.argv[2]) for (const [n, svg] of Object.entries(shots)) fs.writeFileSync(path.join(process.argv[2], `${n}.svg`), svg);
   console.log("OK: all tests passed");

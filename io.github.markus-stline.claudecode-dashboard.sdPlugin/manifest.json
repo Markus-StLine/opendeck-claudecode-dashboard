@@ -2,7 +2,7 @@
   "Name": "OpenDeck ClaudeCode Dashboard",
   "Description": "Claude Code usage limits and permission prompts on your deck. Unofficial.",
   "Author": "Markus-StLine",
-  "Version": "0.1.1",
+  "Version": "0.1.2",
   "Category": "ClaudeCode Dashboard",
   "CategoryIcon": "imgs/icon",
   "Icon": "imgs/icon",
@@ -160,7 +160,7 @@
       "Name": "Model",
       "UUID": "io.github.markus-stline.claudecode-dashboard.model",
       "Icon": "imgs/model",
-      "Tooltip": "Press: change the default model for new terminal sessions.",
+      "Tooltip": "Press: change the default model for new terminal sessions. Hold (macOS, Windows): open the model menu of the Claude app.",
       "Controllers": [
         "Keypad"
       ],

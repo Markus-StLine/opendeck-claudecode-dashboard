@@ -38,5 +38,11 @@
   "mode.name.bypassPermissions": "no checks",
   "mode.name.unknown": "unknown",
   "model.default": "DEFAULT",
-  "model.scope": "new CLI sessions"
+  "model.scope": "new CLI sessions",
+  "model.scopeMenu": "CLI · hold: app",
+  "model.title": "MODEL",
+  "model.closed": "open Claude",
+  "model.background": "Claude not in front",
+  "model.denied": "no permission",
+  "model.failed": "failed"
 }

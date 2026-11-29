@@ -10,7 +10,7 @@ const model = require("./lib/model");
 const i18n = require("./lib/i18n");
 
 const PREFIX = "io.github.markus-stline.claudecode-dashboard.";
-const HOLD_MS = 800;
+const HOLD_MS = 800, MESSAGE_MS = 3000;
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^-+/, "")] = process.argv[i + 1];
 
@@ -22,7 +22,7 @@ function setLanguage(choice) {
 }
 
 const keys = new Map(); // context -> { kind, device, settings, row, column, downAt, downId, last }
-let ws;
+let ws, opening = false;
 const send = (o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
 
 // Index of an option key: "index" setting (from 1), otherwise its position on the deck.
@@ -51,7 +51,7 @@ function draw(key) {
     case "request": return render.request(q, requests.queue.length, blink);
     case "option": return render.option(optionIndex(key), q);
     case "mode": return render.mode(mode.forced(), requests.appMode());
-    case "model": return render.model(model.current());
+    case "model": return render.model(model.current(), model.menu, Date.now() < key.failedUntil ? key.failed : null);
     case "sessions": return render.sessions(requests.counts(), blink);
     default: return render.button(key.kind, q, requests.armed());
   }
@@ -90,8 +90,23 @@ function press(context, key) {
     case "sessions": requests.acknowledge(); return true;
     case "mode": mode.toggle(); return true;
     case "model":
+      key.failedUntil = 0;
+      if (held && model.menu) { openMenu(context, key); return true; }
       try { model.next(key.settings.models); return true; } catch (e) { console.error("model:", e.message); return false; }
   }
+}
+
+function openMenu(context, key) {
+  if (opening) return;
+  opening = true;
+  model.open().then((result) => {
+    opening = false;
+    if (result === "ok") return;
+    key.failed = result;
+    key.failedUntil = Date.now() + MESSAGE_MS;
+    send({ event: "showAlert", context });
+    update();
+  });
 }
 
 function onMessage({ event, context, action, device, payload }) {

@@ -7,6 +7,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const root = path.join(__dirname, "..");
+const windows = process.platform === "win32";
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "deck home "));
 const claude = path.join(home, ".claude"), plugins = path.join(home, "plugins"), settings = path.join(claude, "settings.json");
 const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: claude, CLAUDE_DECK_SOCKET: path.join(home, "missing.sock") };
@@ -38,6 +39,7 @@ try {
   fs.cpSync(path.join(root, "io.github.markus-stline.claudecode-dashboard.sdPlugin"), installed, { recursive: true });
   fs.cpSync(path.join(root, "hooks"), path.join(installed, "setup", "hooks"), { recursive: true });
   fs.copyFileSync(path.join(root, "install.js"), path.join(installed, "setup", "install.js"));
+  fs.copyFileSync(path.join(root, "setup.js"), path.join(installed, "setup", "setup.js"));
   fs.mkdirSync(path.join(plugins, "io.local.claudecode.sdPlugin"));
   const own = spawnSync(process.execPath, [path.join(installed, "setup", "install.js")], { env, encoding: "utf8" });
   assert.equal(own.status, 0, own.stderr);
@@ -45,6 +47,38 @@ try {
   assert.ok(!fs.existsSync(path.join(plugins, "io.local.claudecode.sdPlugin")), "old version removed");
   assert.equal(spawnSync(process.execPath, [path.join(installed, "setup", "install.js"), "--uninstall"], { env }).status, 0);
   assert.deepEqual(load(), { model: "x", hooks: { PermissionRequest: [other] } });
+  // Guided setup, with stand-ins for Claude Code and OpenDeck (nothing is downloaded).
+  const calls = path.join(home, "calls.log"), state = path.join(home, "logged-in");
+  const fake = (name, body) => {
+    const script = path.join(home, `${name}.js`);
+    fs.writeFileSync(script, `const fs=require("fs"),a=process.argv.slice(2);fs.appendFileSync(${JSON.stringify(calls)},"${name} "+a.join(" ")+"\\n");${body}`);
+    const file = path.join(home, windows ? `fake ${name}.cmd` : `fake ${name}`);
+    fs.writeFileSync(file, windows ? `@"${process.execPath}" "${script}" %*\r\n` : `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, { mode: 0o755 });
+    return file;
+  };
+  const cli = fake("claude", `if(a[1]==="login"){fs.writeFileSync(${JSON.stringify(state)},"");fs.writeFileSync(${JSON.stringify(path.join(claude, ".credentials.json"))},"{}")}else console.log(JSON.stringify({loggedIn:fs.existsSync(${JSON.stringify(state)}),email:"someone@example.test"}))`);
+  const deck = fake("opendeck", "");
+  const wizard = (input, extra) => {
+    fs.rmSync(calls, { force: true });
+    const r = spawnSync(process.execPath, [path.join(root, "install.js"), "--setup", "--plugins-dir", plugins], { env: { ...env, ...extra }, input, encoding: "utf8", timeout: 60_000 });
+    assert.equal(r.status, 0, r.stderr);
+    return { out: r.stdout, calls: fs.existsSync(calls) ? fs.readFileSync(calls, "utf8") : "" };
+  };
+  // Nothing found and nobody answering: nothing is run, the steps are listed.
+  let w = wizard("", { CLAUDE_DECK_CLI: "", CLAUDE_DECK_OPENDECK: "" });
+  assert.match(w.out, /Download and run it now\? \[y\/N\] \(no input: no\)/);
+  assert.match(w.out, /Install the Claude Code command line/);
+  assert.match(w.out, /Start OpenDeck/);
+  // Refusing: no login and no reload.
+  w = wizard("n\nn\n", { CLAUDE_DECK_CLI: cli, CLAUDE_DECK_OPENDECK: deck });
+  assert.equal(w.calls, "claude auth status\n");
+  assert.match(w.out, /auth login/);
+  // Accepting the defaults: login, then plugin reload.
+  w = wizard("\n\n", { CLAUDE_DECK_CLI: cli, CLAUDE_DECK_OPENDECK: deck });
+  assert.equal(w.calls, "claude auth status\nclaude auth login\nclaude auth status\nopendeck --reload-plugin io.github.markus-stline.claudecode-dashboard.sdPlugin\n");
+  assert.match(w.out, /\[ok\] Claude Code login/);
+  assert.doesNotMatch(w.out, /someone@example/);
+  assert.equal(run("--uninstall").status, 0);
   fs.writeFileSync(settings, "{broken");
   assert.equal(run().status, 1);
   assert.equal(fs.readFileSync(settings, "utf8"), "{broken");

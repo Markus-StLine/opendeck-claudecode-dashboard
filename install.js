@@ -4,6 +4,7 @@
 // Run it from the repository (install.js) or from the installed plugin (setup/install.js).
 //
 //   node install.js                     install
+//   node install.js --setup             install, then guide through login and OpenDeck reload
 //   node install.js --statusline        also set the statusline (if you don't have one)
 //   node install.js --uninstall         remove everything
 //   node install.js --plugins-dir DIR   OpenDeck plugins folder, if not the default one
@@ -17,7 +18,7 @@ const NAME = "io.github.markus-stline.claudecode-dashboard.sdPlugin";
 const LEGACY = "io.local.claudecode.sdPlugin"; // identifier used up to 0.1.0
 const bundled = path.basename(path.dirname(__dirname)) === NAME; // run from <plugin>/setup
 const source = bundled ? path.dirname(__dirname) : path.join(__dirname, NAME);
-const { claudeDir, deckDir, token } = require(path.join(source, "lib", "paths"));
+const { claudeDir, deckDir, token, socketPath } = require(path.join(source, "lib", "paths"));
 const SETTINGS = path.join(claudeDir, "settings.json");
 const EVENTS = ["PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop", "Notification", "SessionStart", "SessionEnd"];
 const argv = process.argv.slice(2);
@@ -91,12 +92,15 @@ function main() {
   }
   fs.writeFileSync(`${target}.deck-tmp`, JSON.stringify(settings, null, 2) + "\n", { mode });
   fs.renameSync(`${target}.deck-tmp`, target);
-  console.log(uninstall ? "Removed." : `Installed in ${plugin}\nRestart OpenDeck and open a new Claude Code session.`);
+  console.log(uninstall ? "Removed." : `Installed in ${plugin}`);
   const others = (hooks.PermissionRequest || []).filter((e) => !ours(e)).flatMap((e) => e.hooks || []);
   if (others.length && !uninstall) console.log("Note: other PermissionRequest hooks exist and were left unchanged.");
+  if (uninstall) return;
+  if (!argv.includes("--setup")) return console.log("Restart OpenDeck and open a new Claude Code session.");
+  return require("./setup").run({ name: NAME, claudeDir, socket: socketPath() });
 }
 
-try { main(); } catch (e) {
+new Promise((resolve) => resolve(main())).catch((e) => {
   console.error("Installation failed:", e.message);
   process.exitCode = 1;
-}
+});

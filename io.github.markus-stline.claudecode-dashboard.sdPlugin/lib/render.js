@@ -158,10 +158,12 @@ function mode(forced, appMode) {
   return frame(badge("bolt", C.blue, 52) + caps(t("mode.app"), 105, C.text, 17) + text(t("mode.now", { mode: name }), 72, 126, 12, C.muted, 600), { glow: C.blue });
 }
 
-function model(name) {
+// "menu": a long press can open the app menu; "problem": why the last attempt failed.
+function model(name, menu, problem) {
+  if (problem) return frame(badge("chip", C.amber, 52) + caps(t("model.title"), 105, C.text, 17) + text(t(`model.${problem}`), 72, 126, 11, C.amber, 600), { glow: C.amber, border: C.amber });
   const label = name === null ? t("error") : name === "default" ? t("model.default") : name.replace(/^claude-/, "").toUpperCase();
   return frame(badge("chip", C.brand, 52) + text(clip(label, 12), 72, 107, label.length > 8 ? 15 : 20, C.text, 800, 'letter-spacing="1"') +
-    text(t("model.scope"), 72, 127, 11, C.muted, 600), { glow: C.brand });
+    text(t(menu ? "model.scopeMenu" : "model.scope"), 72, 127, 11, C.muted, 600), { glow: C.brand });
 }
 
 // Static images for the OpenDeck action list.
