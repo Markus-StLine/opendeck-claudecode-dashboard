@@ -46,7 +46,7 @@ Pull requests with new languages are welcome.
 
 | System | Status |
 |---|---|
-| Linux | tested on real hardware (version 0.1.0) |
+| Linux | tested on real hardware (0.1.0; in 0.1.1 the Allow key and the language menu) |
 | macOS | **experimental**: automated tests only, not tried with OpenDeck and a real deck |
 | Windows | **experimental**: automated tests only, not tried with OpenDeck and a real deck |
 
@@ -100,7 +100,7 @@ If `claude` is not in your PATH, install the Claude Code CLI.
 
 ## Known limitations
 
-- Automated test with simulated OpenDeck and hooks: `node test/e2e.js`. Confirmed live (desktop app, version 0.1.0): Allow, Deny, Always allow and answering a single-choice question; multiple choice has not been tried on a real deck yet. The language menu has not been tried on a real deck either.
+- Automated test with simulated OpenDeck and hooks: `node test/e2e.js`. Confirmed live (desktop app, version 0.1.0): Allow, Deny, Always allow and answering a single-choice question; multiple choice has not been tried on a real deck yet. In version 0.1.1, Allow and switching language from the menu are confirmed on a real deck.
 - According to the documentation, in the desktop app the deck and the on-screen dialog work in parallel (the first answer wins). This is not stated for the interactive CLI.
 - If you deny a request on screen, it may stay on the deck until the end of the turn.
 - Other `PermissionRequest` hooks remain active in parallel: the first one to decide wins.
