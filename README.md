@@ -25,10 +25,10 @@ L'installer copia il plugin nella cartella di OpenDeck, gli script in `~/.claude
 | Sistema | Stato |
 |---|---|
 | Linux | provato dal vivo (versione 0.1) |
-| macOS | **sperimentale**: non provato con un deck reale |
-| Windows | **sperimentale**: non provato con un deck reale |
+| macOS | **sperimentale**: test automatici superati, non provato con OpenDeck e un deck reale |
+| Windows | **sperimentale**: test automatici superati, non provato con OpenDeck e un deck reale |
 
-Cartelle dei plugin usate dall'installer: `~/.config/opendeck/plugins` (Linux), `~/Library/Application Support/opendeck/plugins` (macOS), `%APPDATA%\opendeck\plugins` (Windows). Le ultime due sono dedotte e non verificate. Su macOS e Windows `node` (22+) deve essere nel PATH visto da OpenDeck. Su macOS i limiti vengono letti dalla voce `Claude Code-credentials` del Portachiavi (nome non documentato): il sistema chiede il permesso al primo accesso.
+Cartelle dei plugin usate dall'installer: `~/.config/opendeck/plugins` (Linux), `~/Library/Application Support/opendeck/plugins` (macOS), `%APPDATA%\opendeck\plugins` (Windows). Derivano dalla configurazione di OpenDeck (identificativo `opendeck`), ma le ultime due non sono provate su un sistema reale. Su macOS e Windows `node` (22+) deve essere nel PATH visto da OpenDeck. Su macOS i limiti vengono letti dalla voce `Claude Code-credentials` del Portachiavi (nome non documentato): il sistema chiede il permesso al primo accesso.
 
 ## Tasti
 
