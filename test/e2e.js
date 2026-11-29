@@ -92,8 +92,10 @@ async function main() {
   const plugin = path.join(root, "io.github.markus-stline.claudecode-dashboard.sdPlugin");
   const [command, first] = process.platform === "linux" ? [path.join(plugin, "run.sh"), []] : [process.execPath, [path.join(plugin, "plugin.js")]];
   child = spawn(command, [...first, "-port", server.address().port, "-pluginUUID", "u", "-registerEvent", "registerPlugin", "-info", "{}"], { env, stdio: "inherit" });
+  // Slow runners take seconds to start Node: wait for the registration, then for the channel.
+  for (let i = 0; i < 300 && !events.length; i++) await sleep(50);
+  assert.equal(events[0]?.event, "registerPlugin");
   await sleep(700);
-  assert.equal(events[0].event, "registerPlugin");
   if (!windows) assert.equal(fs.statSync(env.CLAUDE_DECK_SOCKET).mode & 0o077, 0, "private socket");
 
   // A process squatting on the channel without the secret is ignored.
