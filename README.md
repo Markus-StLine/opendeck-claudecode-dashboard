@@ -6,9 +6,15 @@ Plugin OpenDeck / Stream Deck per controllare i limiti di Claude Code (Pro) e ri
 
 ## Installazione
 
+Scarica `opendeck-claudecode-dashboard-<versione>.zip` dalla [pagina delle release](https://github.com/Markus-StLine/opendeck-claudecode-dashboard/releases/latest), estrailo, apri un terminale nella cartella estratta ed esegui:
+
 ```bash
-./install.py
+python3 install.py
 ```
+
+In alternativa, da un clone del repository: `./install.py`.
+
+Il file `.streamDeckPlugin` allegato alla release si installa da OpenDeck (Plugins → installa da file) e contiene **solo il plugin**: mostra i limiti e cambia il modello, ma richieste, sessioni e tasto Modo richiedono gli hook, cioè `install.py`.
 
 Poi riavvia OpenDeck, trascina le azioni della categoria **ClaudeCode Dashboard** sui tasti e apri una nuova sessione di Claude Code. Per rimuovere: `./install.py --uninstall`.
 

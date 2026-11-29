@@ -39,6 +39,9 @@ def main():
     else:
         shutil.copytree(SRC / NAME, PLUGIN, dirs_exist_ok=True)
         shutil.copytree(SRC / "hooks", HOOKDIR, dirs_exist_ok=True)
+        # Alcuni estrattori zip perdono il permesso di esecuzione.
+        for f in [PLUGIN / "run.sh", PLUGIN / "plugin.js", *HOOKDIR.glob("*.sh")]:
+            f.chmod(0o755)
         script = f"'{HOOKDIR / 'deck-hook.sh'}'"
         def add(event, kind, timeout):
             entry = {"hooks": [{"type": "command", "command": f"{script} {kind}", "timeout": timeout}]}
