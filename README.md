@@ -47,10 +47,12 @@ Pull requests with new languages are welcome.
 | System | Status |
 |---|---|
 | Linux | tested on real hardware (0.1.0; in 0.1.1 the Allow key and the language menu) |
+| Windows | tested on real hardware (0.1.1): installation of the `.streamDeckPlugin` from OpenDeck, hooks, Allow, Deny, Always allow, single and multiple choice questions, Limits, Sessions, Mode, Model and language |
 | macOS | **experimental**: automated tests only, not tried with OpenDeck and a real deck |
-| Windows | **experimental**: automated tests only, not tried with OpenDeck and a real deck |
 
-Plugin folders used by the installer: `~/.config/opendeck/plugins` (Linux), `~/Library/Application Support/opendeck/plugins` (macOS), `%APPDATA%\opendeck\plugins` (Windows). They come from OpenDeck's configuration (identifier `opendeck`), but the last two have not been tried on a real system. On macOS and Windows, `node` (22+) must be in the PATH seen by OpenDeck. On macOS the limits are read from the `Claude Code-credentials` Keychain item (undocumented name): the system asks for permission on first access.
+Only [OpenDeck](https://github.com/nekename/OpenDeck) is supported: the official Elgato Stream Deck software is not supported. Close that software before using OpenDeck.
+
+Plugin folders used by the installer: `~/.config/opendeck/plugins` (Linux), `~/Library/Application Support/opendeck/plugins` (macOS), `%APPDATA%\opendeck\plugins` (Windows). They come from OpenDeck's configuration (identifier `opendeck`); the macOS one has not been tried on a real system. On macOS and Windows, `node` (22+) must be in the PATH seen by OpenDeck. On macOS the limits are read from the `Claude Code-credentials` Keychain item (undocumented name): the system asks for permission on first access.
 
 ## Keys
 
@@ -88,7 +90,13 @@ The Claude desktop app does not expose its login, so one of these two sources is
 1. **Terminal login** (recommended): run `claude auth login` once. The plugin reads `~/.claude/.credentials.json` and queries `api.anthropic.com/api/oauth/usage` every 2 minutes. The token is never changed or refreshed: if the key shows EXPIRED, open Claude Code from a terminal. The endpoint is undocumented and may change.
 2. **Statusline** (terminal Claude Code only): `node install.js --statusline`. The limits update while you use the CLI.
 
-If `claude` is not in your PATH, install the Claude Code CLI.
+The Claude desktop app alone is not enough for either source. If the `claude` command is not found, install the Claude Code CLI; on Windows, in PowerShell:
+
+```powershell
+irm https://claude.ai/install.ps1 | iex
+```
+
+Then open a new PowerShell window and run `claude auth login`. If `claude` is still not found, it is usually at `%USERPROFILE%\.local\bin\claude.exe`.
 
 ## Security
 
@@ -100,7 +108,7 @@ If `claude` is not in your PATH, install the Claude Code CLI.
 
 ## Known limitations
 
-- Automated test with simulated OpenDeck and hooks: `node test/e2e.js`. Confirmed live (desktop app, version 0.1.0): Allow, Deny, Always allow and answering a single-choice question; multiple choice has not been tried on a real deck yet. In version 0.1.1, Allow and switching language from the menu are confirmed on a real deck.
+- Automated test with simulated OpenDeck and hooks: `node test/e2e.js`. What has been confirmed on real hardware is listed under [Supported systems](#supported-systems).
 - According to the documentation, in the desktop app the deck and the on-screen dialog work in parallel (the first answer wins). This is not stated for the interactive CLI.
 - If you deny a request on screen, it may stay on the deck until the end of the turn.
 - Other `PermissionRequest` hooks remain active in parallel: the first one to decide wins.
