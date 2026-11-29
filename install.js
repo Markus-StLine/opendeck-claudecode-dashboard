@@ -14,7 +14,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 const NAME = "io.github.markus-stline.claudecode-dashboard.sdPlugin";
-const LEGACY = "io.local.claudecode.sdPlugin"; // identifier used up to 0.1
+const LEGACY = "io.local.claudecode.sdPlugin"; // identifier used up to 0.1.0
 const bundled = path.basename(path.dirname(__dirname)) === NAME; // run from <plugin>/setup
 const source = bundled ? path.dirname(__dirname) : path.join(__dirname, NAME);
 const { claudeDir, deckDir, token } = require(path.join(source, "lib", "paths"));

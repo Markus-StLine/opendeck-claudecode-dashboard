@@ -20,15 +20,15 @@ Then restart OpenDeck, drag the actions of the **ClaudeCode Dashboard** category
 
 The installer copies the plugin to the OpenDeck plugins folder, copies the hook scripts to `~/.claude/claude-deck/` and adds the hooks to `~/.claude/settings.json` (with a backup, leaving your existing hooks untouched). To remove everything, run the same script with `--uninstall`. If your plugins folder is not the default one, use `--plugins-dir`.
 
-From version 0.2.0 the [release](https://github.com/Markus-StLine/opendeck-claudecode-dashboard/releases) package is a single `.streamDeckPlugin` file: install it from OpenDeck, then install the hooks (needed for requests, sessions and the Mode key) with the script inside the plugin:
+From version 0.1.1 the [release](https://github.com/Markus-StLine/opendeck-claudecode-dashboard/releases/latest) package is a single `.streamDeckPlugin` file: install it from OpenDeck, then install the hooks (needed for requests, sessions and the Mode key) with the script inside the plugin:
 
 ```bash
 node ~/.config/opendeck/plugins/io.github.markus-stline.claudecode-dashboard.sdPlugin/setup/install.js
 ```
 
-That path is the Linux one; see below for macOS and Windows. Release v0.1 is the older, Italian-only, Linux-only build.
+That path is the Linux one; see below for macOS and Windows. Release v0.1 (0.1.0) is the older, Italian-only, Linux-only build.
 
-The plugin identifier changed after 0.1: the installer removes the old folder, and you need to drag the keys onto your profile again.
+The plugin identifier changed after 0.1.0: the installer removes the old folder, and you need to drag the keys onto your profile again.
 
 ## Language
 
@@ -46,7 +46,7 @@ Pull requests with new languages are welcome.
 
 | System | Status |
 |---|---|
-| Linux | tested on real hardware (version 0.1) |
+| Linux | tested on real hardware (version 0.1.0) |
 | macOS | **experimental**: automated tests only, not tried with OpenDeck and a real deck |
 | Windows | **experimental**: automated tests only, not tried with OpenDeck and a real deck |
 
@@ -100,7 +100,7 @@ If `claude` is not in your PATH, install the Claude Code CLI.
 
 ## Known limitations
 
-- Automated test with simulated OpenDeck and hooks: `node test/e2e.js`. Confirmed live (desktop app, version 0.1): Allow, Deny, Always allow and answering a single-choice question; multiple choice has not been tried on a real deck yet. The language menu has not been tried on a real deck either.
+- Automated test with simulated OpenDeck and hooks: `node test/e2e.js`. Confirmed live (desktop app, version 0.1.0): Allow, Deny, Always allow and answering a single-choice question; multiple choice has not been tried on a real deck yet. The language menu has not been tried on a real deck either.
 - According to the documentation, in the desktop app the deck and the on-screen dialog work in parallel (the first answer wins). This is not stated for the interactive CLI.
 - If you deny a request on screen, it may stay on the deck until the end of the turn.
 - Other `PermissionRequest` hooks remain active in parallel: the first one to decide wins.
