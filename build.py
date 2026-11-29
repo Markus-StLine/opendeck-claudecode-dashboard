@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Crea in dist/ il pacchetto della release: il plugin con l'installer degli hook in setup/."""
+"""Builds the release package in dist/: the plugin, with the hook installer in setup/."""
 import json, shutil, zipfile
 from pathlib import Path
 
@@ -18,5 +18,5 @@ files[SRC / "hooks" / "deck-hook.js"] = f"{PLUGIN}/setup/hooks/deck-hook.js"
 files[SRC / "LICENSE"] = f"{PLUGIN}/LICENSE"
 with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
     for source, name in files.items():
-        z.write(source, name)  # conserva i permessi
+        z.write(source, name)  # keeps permissions
 print(target.relative_to(SRC))

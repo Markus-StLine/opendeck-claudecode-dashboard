@@ -3,7 +3,7 @@
 		"name": "OpenDeck ClaudeCode Dashboard",
 		"author": "Markus-StLine",
 		"repository": "https://github.com/Markus-StLine/opendeck-claudecode-dashboard",
-		"description": "Claude Code usage limits and permission prompts on your deck. Unofficial, Italian UI.",
+		"description": "Claude Code usage limits and permission prompts on your deck. Unofficial.",
 		"flags": {
 			"ai_assisted": true
 		}

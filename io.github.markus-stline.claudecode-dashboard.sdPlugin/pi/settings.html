@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; padding: 12px; font: 13px system-ui, sans-serif; color: #d4d4d4; background: transparent; }
+  label { display: flex; gap: 12px; align-items: center; }
+  select { flex: 1; max-width: 260px; padding: 4px 6px; font: inherit; color: #eee; background: #262626; border: 1px solid #525252; border-radius: 4px; }
+  p { color: #a3a3a3; }
+</style>
+</head>
+<body>
+<label>Language / Lingua
+  <select id="language" disabled>
+    <option value="auto">Automatic / Automatica</option>
+    <option value="en">English</option>
+    <option value="it">Italiano</option>
+  </select>
+</label>
+<p>Applies to every key of this plugin. · Vale per tutti i tasti del plugin.</p>
+<script>
+  function connectElgatoStreamDeckSocket(port, uuid, registerEvent) {
+    const select = document.getElementById("language");
+    const socket = new WebSocket("ws://127.0.0.1:" + port);
+    let settings = {};
+    socket.onopen = () => {
+      socket.send(JSON.stringify({ event: registerEvent, uuid }));
+      socket.send(JSON.stringify({ event: "getGlobalSettings", context: uuid }));
+    };
+    socket.onmessage = (e) => {
+      const message = JSON.parse(e.data);
+      if (message.event !== "didReceiveGlobalSettings") return;
+      settings = message.payload.settings || {};
+      select.value = ["en", "it"].includes(settings.language) ? settings.language : "auto";
+      select.disabled = false;
+    };
+    select.onchange = () => {
+      settings = { ...settings, language: select.value };
+      socket.send(JSON.stringify({ event: "setGlobalSettings", context: uuid, payload: settings }));
+    };
+  }
+</script>
+</body>
+</html>

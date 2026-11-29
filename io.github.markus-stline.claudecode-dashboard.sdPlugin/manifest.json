@@ -1,6 +1,6 @@
 {
   "Name": "OpenDeck ClaudeCode Dashboard",
-  "Description": "Claude Code usage limits and permission prompts on your deck. Unofficial, Italian UI.",
+  "Description": "Claude Code usage limits and permission prompts on your deck. Unofficial.",
   "Author": "Markus-StLine",
   "Version": "0.2.0",
   "Category": "ClaudeCode Dashboard",
@@ -21,6 +21,7 @@
       "Platform": "windows"
     }
   ],
+  "PropertyInspectorPath": "pi/settings.html",
   "CodePath": "plugin.js",
   "CodePathLin": "run.sh",
   "Nodejs": {
@@ -28,10 +29,10 @@
   },
   "Actions": [
     {
-      "Name": "Limiti",
+      "Name": "Limits",
       "UUID": "io.github.markus-stline.claudecode-dashboard.limits",
       "Icon": "imgs/limits",
-      "Tooltip": "Percentuale usata 5h / 7d. Premi: cambia finestra. Tieni premuto: aggiorna.",
+      "Tooltip": "Used percentage, 5h / 7d. Press: switch window. Hold: refresh.",
       "Controllers": [
         "Keypad"
       ],
@@ -44,10 +45,10 @@
       ]
     },
     {
-      "Name": "Richiesta",
+      "Name": "Request",
       "UUID": "io.github.markus-stline.claudecode-dashboard.request",
       "Icon": "imgs/request",
-      "Tooltip": "Richiesta in attesa. Premi: scorri il testo. Tieni premuto: passa alla successiva.",
+      "Tooltip": "Pending request. Press: scroll the text. Hold: go to the next one.",
       "Controllers": [
         "Keypad"
       ],
@@ -60,10 +61,10 @@
       ]
     },
     {
-      "Name": "Consenti",
+      "Name": "Allow",
       "UUID": "io.github.markus-stline.claudecode-dashboard.allow",
       "Icon": "imgs/allow",
-      "Tooltip": "Consente la richiesta mostrata.",
+      "Tooltip": "Allows the request shown.",
       "Controllers": [
         "Keypad"
       ],
@@ -76,10 +77,10 @@
       ]
     },
     {
-      "Name": "Nega",
+      "Name": "Deny",
       "UUID": "io.github.markus-stline.claudecode-dashboard.deny",
       "Icon": "imgs/deny",
-      "Tooltip": "Nega la richiesta mostrata.",
+      "Tooltip": "Denies the request shown.",
       "Controllers": [
         "Keypad"
       ],
@@ -92,10 +93,10 @@
       ]
     },
     {
-      "Name": "Consenti sempre",
+      "Name": "Always allow",
       "UUID": "io.github.markus-stline.claudecode-dashboard.always",
       "Icon": "imgs/always",
-      "Tooltip": "Consente e salva la regola proposta da Claude Code.",
+      "Tooltip": "Allows and saves the rule suggested by Claude Code.",
       "Controllers": [
         "Keypad"
       ],
@@ -108,10 +109,10 @@
       ]
     },
     {
-      "Name": "Opzione risposta",
+      "Name": "Answer option",
       "UUID": "io.github.markus-stline.claudecode-dashboard.option",
       "Icon": "imgs/option",
-      "Tooltip": "Risponde alle domande di Claude.",
+      "Tooltip": "Answers Claude's questions.",
       "Controllers": [
         "Keypad"
       ],
@@ -124,10 +125,10 @@
       ]
     },
     {
-      "Name": "Sessioni",
+      "Name": "Sessions",
       "UUID": "io.github.markus-stline.claudecode-dashboard.sessions",
       "Icon": "imgs/sessions",
-      "Tooltip": "Stato delle sessioni Claude Code. Premi: azzera le notifiche.",
+      "Tooltip": "Status of your Claude Code sessions. Press: clear notifications.",
       "Controllers": [
         "Keypad"
       ],
@@ -140,10 +141,10 @@
       ]
     },
     {
-      "Name": "Modo",
+      "Name": "Mode",
       "UUID": "io.github.markus-stline.claudecode-dashboard.mode",
       "Icon": "imgs/mode",
-      "Tooltip": "Premi: forza la conferma manuale / torna al modo scelto nell'app.",
+      "Tooltip": "Press: force manual confirmation / go back to the mode chosen in the app.",
       "Controllers": [
         "Keypad"
       ],
@@ -156,10 +157,10 @@
       ]
     },
     {
-      "Name": "Modello",
+      "Name": "Model",
       "UUID": "io.github.markus-stline.claudecode-dashboard.model",
       "Icon": "imgs/model",
-      "Tooltip": "Premi: cambia il modello predefinito per le nuove sessioni da terminale.",
+      "Tooltip": "Press: change the default model for new terminal sessions.",
       "Controllers": [
         "Keypad"
       ],

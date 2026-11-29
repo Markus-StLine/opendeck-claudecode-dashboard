@@ -1,5 +1,5 @@
-// Modello predefinito di Claude Code: campo "model" di settings.json.
-// Vale per le nuove sessioni da terminale; l'app desktop usa il proprio selettore.
+// Claude Code default model: "model" field of settings.json.
+// Applies to new terminal sessions; the desktop app has its own selector.
 "use strict";
 const fs = require("node:fs");
 const os = require("node:os");
@@ -8,7 +8,7 @@ const path = require("node:path");
 const FILE = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "settings.json");
 const MODELS = ["default", "opus", "sonnet", "haiku", "fable"];
 
-// Lancia un errore se il file esiste ma non è leggibile: meglio non sovrascriverlo.
+// Throws if the file exists but cannot be read: better not to overwrite it.
 function read() {
   let raw;
   try { raw = fs.readFileSync(FILE, "utf8"); } catch (e) { if (e.code === "ENOENT") return {}; throw e; }
@@ -19,7 +19,7 @@ function current() {
   try { return read().model || "default"; } catch { return null; }
 }
 
-// Passa al modello successivo. "list" (impostazione del tasto) limita o estende la scelta.
+// Switches to the next model. "list" (key setting) narrows or extends the choice.
 function next(list) {
   const models = Array.isArray(list) && list.length ? list : MODELS;
   const settings = read();

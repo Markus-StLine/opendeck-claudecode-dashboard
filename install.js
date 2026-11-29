@@ -1,21 +1,21 @@
 #!/usr/bin/env node
-// Installa il plugin in OpenDeck e registra gli hook in Claude Code (Linux, macOS, Windows).
+// Installs the plugin in OpenDeck and registers the hooks in Claude Code (Linux, macOS, Windows).
 //
-// Si usa dalla cartella del repository (install.js) o dal plugin installato (setup/install.js).
+// Run it from the repository (install.js) or from the installed plugin (setup/install.js).
 //
-//   node install.js                     installa
-//   node install.js --statusline        imposta anche la statusline (se non ne hai una)
-//   node install.js --uninstall         rimuove tutto
-//   node install.js --plugins-dir DIR   cartella dei plugin di OpenDeck diversa da quella predefinita
-// Gli hook già presenti non vengono toccati; settings.json è salvato in un backup.
+//   node install.js                     install
+//   node install.js --statusline        also set the statusline (if you don't have one)
+//   node install.js --uninstall         remove everything
+//   node install.js --plugins-dir DIR   OpenDeck plugins folder, if not the default one
+// Existing hooks are left untouched; settings.json is backed up.
 "use strict";
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
 const NAME = "io.github.markus-stline.claudecode-dashboard.sdPlugin";
-const LEGACY = "io.local.claudecode.sdPlugin"; // identificativo usato fino alla 0.1
-const bundled = path.basename(path.dirname(__dirname)) === NAME; // eseguito da <plugin>/setup
+const LEGACY = "io.local.claudecode.sdPlugin"; // identifier used up to 0.1
+const bundled = path.basename(path.dirname(__dirname)) === NAME; // run from <plugin>/setup
 const source = bundled ? path.dirname(__dirname) : path.join(__dirname, NAME);
 const { claudeDir, deckDir, token } = require(path.join(source, "lib", "paths"));
 const SETTINGS = path.join(claudeDir, "settings.json");
@@ -25,7 +25,7 @@ const argv = process.argv.slice(2);
 function pluginsDir() {
   const i = argv.indexOf("--plugins-dir");
   if (i >= 0) {
-    if (!argv[i + 1]) throw new Error("--plugins-dir richiede una cartella");
+    if (!argv[i + 1]) throw new Error("--plugins-dir requires a folder");
     return path.resolve(argv[i + 1]);
   }
   const home = os.homedir();
@@ -38,7 +38,7 @@ function pluginsDir() {
 const ours = (entry) => (entry.hooks || []).some((h) => [h.command, ...(h.args || [])].some((s) => String(s).includes(deckDir)));
 
 function main() {
-  if (+process.versions.node.split(".")[0] < 22) throw new Error("serve Node 22 o successivo");
+  if (+process.versions.node.split(".")[0] < 22) throw new Error("Node 22 or later is required");
   const uninstall = argv.includes("--uninstall");
   const dir = bundled && !argv.includes("--plugins-dir") ? path.dirname(source) : pluginsDir();
   const plugin = path.join(dir, NAME);
@@ -64,16 +64,16 @@ function main() {
     fs.copyFileSync(path.join(__dirname, "hooks", "deck-hook.js"), script);
     fs.copyFileSync(path.join(source, "lib", "paths.js"), path.join(deckDir, "paths.js"));
     token(true);
-    // Alcuni estrattori zip perdono il permesso di esecuzione.
+    // Some zip extractors drop the executable bit.
     if (process.platform !== "win32") for (const f of ["run.sh", "plugin.js"]) fs.chmodSync(path.join(plugin, f), 0o755);
 
-    // Forma "exec" (command + args): nessuna shell, uguale su tutti i sistemi.
+    // "exec" form (command + args): no shell, same on every system.
     const add = (event, kind, timeout, matcher) => (hooks[event] ||= []).push({ ...(matcher && { matcher }), hooks: [{ type: "command", command: process.execPath, args: [script, kind], timeout }] });
     add("PermissionRequest", "permission", 600, "*");
     add("PreToolUse", "mode", 5, "Bash|PowerShell|Edit|Write|NotebookEdit|WebFetch|mcp__.*");
     for (const event of EVENTS) add(event, "event", 5, event.startsWith("PostToolUse") && "*");
     if (argv.includes("--statusline")) {
-      if (settings.statusLine) console.log("Hai già una statusline: non la modifico.");
+      if (settings.statusLine) console.log("You already have a statusline: leaving it unchanged.");
       else settings.statusLine = { type: "command", command: `node "${script.replace(/\\/g, "/")}" statusline` };
     }
   }
@@ -91,12 +91,12 @@ function main() {
   }
   fs.writeFileSync(`${target}.deck-tmp`, JSON.stringify(settings, null, 2) + "\n", { mode });
   fs.renameSync(`${target}.deck-tmp`, target);
-  console.log(uninstall ? "Rimosso." : `Installato in ${plugin}\nRiavvia OpenDeck e apri una nuova sessione di Claude Code.`);
+  console.log(uninstall ? "Removed." : `Installed in ${plugin}\nRestart OpenDeck and open a new Claude Code session.`);
   const others = (hooks.PermissionRequest || []).filter((e) => !ours(e)).flatMap((e) => e.hooks || []);
-  if (others.length && !uninstall) console.log("Nota: esistono altri hook PermissionRequest, lasciati invariati.");
+  if (others.length && !uninstall) console.log("Note: other PermissionRequest hooks exist and were left unchanged.");
 }
 
 try { main(); } catch (e) {
-  console.error("Installazione non riuscita:", e.message);
+  console.error("Installation failed:", e.message);
   process.exitCode = 1;
 }

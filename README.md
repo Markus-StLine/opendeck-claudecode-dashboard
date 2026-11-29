@@ -1,89 +1,114 @@
 # opendeck-claudecode-dashboard
 
-Plugin OpenDeck / Stream Deck per controllare i limiti di Claude Code (Pro) e rispondere alle richieste di Claude dal deck. Non ufficiale.
+An unofficial OpenDeck plugin to watch your Claude Code (Pro) usage limits and answer Claude's permission prompts and questions from your deck.
 
-> **English:** an unofficial OpenDeck plugin to watch Claude Code usage limits and answer its permission prompts and questions from your deck. The interface is in Italian. Hooks must be installed with `setup/install.js` (see below). Linux tested on hardware; macOS and Windows are experimental. Developed with AI assistance.\n\n![Anteprima dei tasti](docs/anteprima.png)
+![Preview of the keys](docs/preview.png)
 
-## Installazione
+## Installation
 
-1. In OpenDeck installa il plugin dal catalogo, oppure scarica il file `.streamDeckPlugin` dalla [pagina delle release](https://github.com/Markus-StLine/opendeck-claudecode-dashboard/releases/latest) e installalo da file.
-2. Installa gli hook di Claude Code (necessari per richieste, sessioni e tasto Modo), eseguendo lo script incluso nel plugin:
+Requires OpenDeck, Claude Code and Node 22+.
+
+```bash
+git clone https://github.com/Markus-StLine/opendeck-claudecode-dashboard.git
+```
+
+```bash
+node opendeck-claudecode-dashboard/install.js
+```
+
+Then restart OpenDeck, drag the actions of the **ClaudeCode Dashboard** category onto your keys and open a new Claude Code session.
+
+The installer copies the plugin to the OpenDeck plugins folder, copies the hook scripts to `~/.claude/claude-deck/` and adds the hooks to `~/.claude/settings.json` (with a backup, leaving your existing hooks untouched). To remove everything, run the same script with `--uninstall`. If your plugins folder is not the default one, use `--plugins-dir`.
+
+From version 0.2.0 the [release](https://github.com/Markus-StLine/opendeck-claudecode-dashboard/releases) package is a single `.streamDeckPlugin` file: install it from OpenDeck, then install the hooks (needed for requests, sessions and the Mode key) with the script inside the plugin:
 
 ```bash
 node ~/.config/opendeck/plugins/io.github.markus-stline.claudecode-dashboard.sdPlugin/setup/install.js
 ```
 
-La cartella è quella di Linux: per macOS e Windows vedi sotto. Da un clone del repository basta `node install.js`.
+That path is the Linux one; see below for macOS and Windows. Release v0.1 is the older, Italian-only, Linux-only build.
 
-3. Riavvia OpenDeck, trascina le azioni della categoria **ClaudeCode Dashboard** sui tasti e apri una nuova sessione di Claude Code.
+The plugin identifier changed after 0.1: the installer removes the old folder, and you need to drag the keys onto your profile again.
 
-L'installer aggiunge gli hook a `~/.claude/settings.json` (con backup, senza toccare quelli esistenti) e copia i relativi script in `~/.claude/claude-deck/`. Richiede solo Node 22+. Per rimuovere tutto, esegui lo stesso script con `--uninstall`.
+## Language
 
-Dalla 0.1 l'identificativo del plugin è cambiato: l'installer rimuove la vecchia cartella e i tasti vanno trascinati di nuovo sul profilo.
+The keys are available in **English** and **Italian**. By default the plugin follows your system language and falls back to English. To choose it yourself, select any key of this plugin in OpenDeck and use the **Language** menu below it; the choice applies to all keys, and to the messages the deck sends to Claude Code. Action names and tooltips in the OpenDeck list are in English.
 
-## Sistemi supportati
+### Adding a language
 
-| Sistema | Stato |
+1. Copy `lib/locales/en.json` (inside the plugin folder) to `lib/locales/<code>.json` and translate the values. Keys are small, so keep the texts short.
+2. List it in `lib/i18n.js` and add an `<option>` in `pi/settings.html`.
+3. Run `node test/e2e.js`: it checks that no key or placeholder is missing.
+
+Pull requests with new languages are welcome.
+
+## Supported systems
+
+| System | Status |
 |---|---|
-| Linux | provato dal vivo (versione 0.1) |
-| macOS | **sperimentale**: test automatici superati, non provato con OpenDeck e un deck reale |
-| Windows | **sperimentale**: test automatici superati, non provato con OpenDeck e un deck reale |
+| Linux | tested on real hardware (version 0.1) |
+| macOS | **experimental**: automated tests only, not tried with OpenDeck and a real deck |
+| Windows | **experimental**: automated tests only, not tried with OpenDeck and a real deck |
 
-Cartelle dei plugin usate dall'installer: `~/.config/opendeck/plugins` (Linux), `~/Library/Application Support/opendeck/plugins` (macOS), `%APPDATA%\opendeck\plugins` (Windows). Derivano dalla configurazione di OpenDeck (identificativo `opendeck`), ma le ultime due non sono provate su un sistema reale. Su macOS e Windows `node` (22+) deve essere nel PATH visto da OpenDeck. Su macOS i limiti vengono letti dalla voce `Claude Code-credentials` del Portachiavi (nome non documentato): il sistema chiede il permesso al primo accesso.
+Plugin folders used by the installer: `~/.config/opendeck/plugins` (Linux), `~/Library/Application Support/opendeck/plugins` (macOS), `%APPDATA%\opendeck\plugins` (Windows). They come from OpenDeck's configuration (identifier `opendeck`), but the last two have not been tried on a real system. On macOS and Windows, `node` (22+) must be in the PATH seen by OpenDeck. On macOS the limits are read from the `Claude Code-credentials` Keychain item (undocumented name): the system asks for permission on first access.
 
-## Tasti
+## Keys
 
-| Azione | Pressione breve | Pressione lunga |
+| Action | Short press | Long press |
 |---|---|---|
-| Limiti | cambia 5 ore / 7 giorni | aggiorna |
-| Richiesta | pagina successiva del testo | passa alla richiesta successiva |
-| Consenti | consente (o conferma la scelta multipla) | |
-| Nega | nega | |
-| Consenti sempre | consente e salva la regola proposta da Claude Code (spento se non ne propone) | |
-| Opzione risposta | sceglie / seleziona l'opzione | |
-| Sessioni | azzera "in attesa" e "finite" | |
-| Modo | attiva / disattiva il manuale forzato | |
-| Modello | passa al modello successivo | |
+| Limits | switch 5 hours / 7 days | refresh |
+| Request | next page of text | go to the next request |
+| Allow | allow (or confirm a multiple choice) | |
+| Deny | deny | |
+| Always allow | allow and save the rule suggested by Claude Code (off if it suggests none) | |
+| Answer option | choose / select the option | |
+| Sessions | clear "waiting" and "done" | |
+| Mode | turn forced manual mode on / off | |
+| Model | switch to the next model | |
 
-Disposizione consigliata (5×3): `Limiti 5h, Limiti 7g, Sessioni, Richiesta` / `Consenti, Nega, Sempre` / 4 tasti `Opzione risposta`. I tasti opzione si numerano da soli, da sinistra a destra e dall'alto in basso. Ogni tasto Limiti ricorda la propria finestra.
+Suggested layout (5×3): `Limits 5h, Limits 7d, Sessions, Request` / `Allow, Deny, Always allow` / 4 `Answer option` keys. Option keys number themselves, left to right and top to bottom. Each Limits key remembers its own window.
 
-Le richieste vengono inoltrate solo se sul profilo visibile ci sono Consenti o Nega (per le domande, i tasti Opzione).
+Requests are forwarded only if the visible profile has Allow or Deny (for questions, Answer option keys).
 
-## Tasto Modo
+## Mode key
 
-- **MANUALE forzato** (giallo): Claude Code chiede conferma per comandi, modifiche ai file, accessi web e strumenti MCP, anche in una sessione in automatico.
-- **Spento**: vale il modo scelto nell'app; il tasto mostra **DA APP** e sotto l'ultimo modo ricevuto (`ora: automatico`, `ora: manuale`…).
+- **MANUAL, forced** (yellow): Claude Code asks for confirmation before commands, file changes, web access and MCP tools, even in a session running in auto mode.
+- **Off**: the mode chosen in the app applies; the key shows **FROM APP** and below it the last mode received (`now: auto`, `now: manual`…).
 
-Per lavorare alternando i due, lascia la sessione in automatico e usa il tasto. Il deck può solo aggiungere conferme: non porta mai in automatico una sessione impostata in manuale. Lo stato vale per tutte le sessioni, resta attivo anche con OpenDeck chiuso e si memorizza in `~/.claude/claude-deck/manual`.
+To alternate between the two, leave the session in auto mode and use the key. The deck can only add confirmations: it never switches a manual session to auto. The state applies to all sessions, stays active with OpenDeck closed and is stored in `~/.claude/claude-deck/manual`.
 
-## Tasto Modello
+## Model key
 
-Alterna `default`, `opus`, `sonnet`, `haiku`, `fable` scrivendo il campo `model` di `~/.claude/settings.json`. Vale per le **nuove sessioni da terminale**: le sessioni già aperte non cambiano e l'app desktop usa il proprio selettore. La disponibilità dei modelli dipende dal tuo piano. L'elenco si può cambiare con l'impostazione `models` del tasto.
+Cycles through `default`, `opus`, `sonnet`, `haiku`, `fable` by writing the `model` field of `~/.claude/settings.json`. It applies to **new terminal sessions**: open sessions don't change and the desktop app uses its own selector. Model availability depends on your plan. The list can be changed with the key's `models` setting.
 
-## Limiti: da dove arrivano
+## Where the limits come from
 
-L'app desktop di Claude non espone il proprio accesso, quindi serve una di queste due fonti:
+The Claude desktop app does not expose its login, so one of these two sources is needed:
 
-1. **Login da terminale** (consigliato): esegui una volta `claude auth login`. Il plugin legge `~/.claude/.credentials.json` e interroga `api.anthropic.com/api/oauth/usage` ogni 2 minuti. Il token non viene mai modificato né rinnovato: se il tasto mostra SCADUTO, apri Claude Code da terminale. L'endpoint non è documentato e può cambiare.
-2. **Statusline** (solo Claude Code da terminale): `node install.js --statusline`. I limiti si aggiornano mentre usi la CLI.
+1. **Terminal login** (recommended): run `claude auth login` once. The plugin reads `~/.claude/.credentials.json` and queries `api.anthropic.com/api/oauth/usage` every 2 minutes. The token is never changed or refreshed: if the key shows EXPIRED, open Claude Code from a terminal. The endpoint is undocumented and may change.
+2. **Statusline** (terminal Claude Code only): `node install.js --statusline`. The limits update while you use the CLI.
 
-Se `claude` non è nel PATH, installa la CLI di Claude Code; quella inclusa nell'app desktop è in `~/.config/Claude/claude-code/<versione>/<hash>/claude`.
+If `claude` is not in your PATH, install the Claude Code CLI.
 
-## Sicurezza
+## Security
 
-- Il plugin ascolta solo in locale (socket Unix su Linux e macOS, named pipe su Windows), senza porte di rete. Le risposte sono firmate con un segreto salvato in `~/.claude/claude-deck/token`: senza firma valida gli hook le ignorano.
-- Se il plugin è spento, gli hook non fanno nulla. Dopo circa 10 minuti senza risposta la richiesta lascia il deck, senza decidere.
-- Le pressioni nei primi 0,7 s di una nuova richiesta sono ignorate.
-- Il bordo rosso e la scritta PERICOLOSO (basta comunque una pressione breve) si basano su un elenco di comandi noti (`rm -rf`, `sudo`, `git push --force`…): è un aiuto, non una garanzia. Leggi tutte le pagine prima di consentire.
-- Per le modifiche ai file il tasto mostra il percorso, non il contenuto: controllalo a schermo.
+- The plugin only listens locally (Unix socket on Linux and macOS, named pipe on Windows), with no network ports. Replies are signed with a secret stored in `~/.claude/claude-deck/token`: hooks ignore replies without a valid signature.
+- If the plugin is off, the hooks do nothing. After about 10 minutes without an answer, the request leaves the deck without a decision.
+- Presses in the first 0.7 s of a new request are ignored.
+- The red border and the DANGEROUS label (a short press is still enough) rely on a list of known commands (`rm -rf`, `sudo`, `git push --force`…): it is a hint, not a guarantee. Read all the pages before allowing.
+- For file changes the key shows the path, not the content: check it on screen.
 
-## Limitazioni note
+## Known limitations
 
-- Test automatico con OpenDeck e hook simulati: `node test/e2e.js`. Dal vivo (app desktop) sono confermati Consenti, Nega, Consenti sempre e la risposta a una domanda a scelta singola; la scelta multipla è ancora da provare con un deck reale.
-- Secondo la documentazione, nell'app desktop deck e dialogo a schermo funzionano in parallelo (vince il primo). Per la CLI interattiva non è esplicitato.
-- Se neghi una richiesta a schermo, può restare sul deck fino alla fine del turno.
-- Altri hook `PermissionRequest` restano attivi in parallelo: il primo che decide vince.
+- Automated test with simulated OpenDeck and hooks: `node test/e2e.js`. Confirmed live (desktop app, version 0.1): Allow, Deny, Always allow and answering a single-choice question; multiple choice has not been tried on a real deck yet. The language menu has not been tried on a real deck either.
+- According to the documentation, in the desktop app the deck and the on-screen dialog work in parallel (the first answer wins). This is not stated for the interactive CLI.
+- If you deny a request on screen, it may stay on the deck until the end of the turn.
+- Other `PermissionRequest` hooks remain active in parallel: the first one to decide wins.
 
-## Sviluppo\n\nProgetto sviluppato con l'assistenza di un'IA (Claude Code).\n\n## Licenza
+## Development
 
-[MIT](LICENSE). Progetto non ufficiale, non affiliato ad Anthropic.
+Developed with AI assistance (Claude Code).
+
+## License
+
+[MIT](LICENSE). Unofficial project, not affiliated with Anthropic.

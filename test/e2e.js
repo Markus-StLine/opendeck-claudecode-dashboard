@@ -1,4 +1,4 @@
-// Test end-to-end: finto OpenDeck (WebSocket) + plugin reale + hook reali.  node test/e2e.js [cartella-anteprime]
+// End-to-end test: fake OpenDeck (WebSocket) + real plugin + real hooks.  node test/e2e.js [preview-folder]
 "use strict";
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
@@ -12,7 +12,7 @@ const root = path.join(__dirname, "..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-"));
 const windows = process.platform === "win32";
 const channel = (name) => (windows ? `\\\\.\\pipe\\${path.basename(tmp)}-${name}` : path.join(tmp, `${name}.sock`));
-const env = { ...process.env, CLAUDE_DECK_SOCKET: channel("s"), CLAUDE_CONFIG_DIR: tmp, CLAUDE_DECK_DEBUG: "1" };
+const env = { ...process.env, CLAUDE_DECK_SOCKET: channel("s"), CLAUDE_CONFIG_DIR: tmp, CLAUDE_DECK_DEBUG: "1", LC_ALL: "en_US.UTF-8" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const images = {}, events = [];
 let socket, child;
@@ -42,7 +42,7 @@ function read(d) {
   }
 }
 
-// Attende che il tasto mostri il contenuto atteso (i runner lenti ridisegnano in ritardo).
+// Waits for the key to show the expected content (slow runners redraw late).
 async function shows(key, pattern) {
   for (let i = 0; i < 100 && !pattern.test(images[key]); i++) await sleep(50);
   assert.match(images[key], pattern);
@@ -61,18 +61,28 @@ function hook(kind, json, extra = {}) {
   done.kill = () => p.kill();
   return done;
 }
-const perm = (command, extra = {}) => ({ hook_event_name: "PermissionRequest", session_id: "s1", cwd: "/x/progetto", tool_name: "Bash", tool_input: { command }, ...extra });
+const perm = (command, extra = {}) => ({ hook_event_name: "PermissionRequest", session_id: "s1", cwd: "/x/project", tool_name: "Bash", tool_input: { command }, ...extra });
 const decision = async (p) => JSON.parse((await p).out).hookSpecificOutput.decision;
 
 async function main() {
-  // Senza plugin l'hook non fa nulla.
+  // Every language has the same keys and placeholders, and a menu entry.
+  const dashboard = path.join(root, "io.github.markus-stline.claudecode-dashboard.sdPlugin");
+  const { LOCALES } = require(path.join(dashboard, "lib", "i18n"));
+  const shape = (l) => Object.entries(l).map(([k, v]) => `${k} ${v.match(/\{\w+\}/g) || ""}`).sort();
+  const menu = fs.readFileSync(path.join(dashboard, "pi", "settings.html"), "utf8");
+  for (const [code, strings] of Object.entries(LOCALES)) {
+    assert.deepEqual(shape(strings), shape(LOCALES.en), code);
+    assert.ok(menu.includes(`<option value="${code}">`), code);
+  }
+
+  // Without the plugin the hook does nothing.
   assert.deepEqual(await hook("permission", perm("ls")), { code: 0, out: "" });
 
   const server = http.createServer();
   server.on("upgrade", (req, s) => {
     const accept = crypto.createHash("sha1").update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
     s.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
-    socket = s; s.on("data", read); s.on("error", () => {}); // su Windows la chiusura arriva come reset
+    socket = s; s.on("data", read); s.on("error", () => {}); // on Windows the close shows up as a reset
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const plugin = path.join(root, "io.github.markus-stline.claudecode-dashboard.sdPlugin");
@@ -80,15 +90,15 @@ async function main() {
   child = spawn(command, [...first, "-port", server.address().port, "-pluginUUID", "u", "-registerEvent", "registerPlugin", "-info", "{}"], { env, stdio: "inherit" });
   await sleep(700);
   assert.equal(events[0].event, "registerPlugin");
-  if (!windows) assert.equal(fs.statSync(env.CLAUDE_DECK_SOCKET).mode & 0o077, 0, "socket privato");
+  if (!windows) assert.equal(fs.statSync(env.CLAUDE_DECK_SOCKET).mode & 0o077, 0, "private socket");
 
-  // Un processo che occupa il canale senza conoscere il segreto viene ignorato.
+  // A process squatting on the channel without the secret is ignored.
   const impostor = http.createServer((req, res) => { res.setHeader("x-deck-auth", "0".repeat(64)); res.end('{"hookSpecificOutput":{"decision":{"behavior":"allow"}}}'); });
-  await new Promise((r) => impostor.listen(channel("falso"), r));
-  assert.equal((await hook("permission", perm("ls"), { CLAUDE_DECK_SOCKET: channel("falso") })).out, "");
+  await new Promise((r) => impostor.listen(channel("fake"), r));
+  assert.equal((await hook("permission", perm("ls"), { CLAUDE_DECK_SOCKET: channel("fake") })).out, "");
   impostor.close();
 
-  // Senza tasti sul deck la richiesta non viene trattenuta.
+  // Without keys on the deck the request is not held.
   assert.equal((await hook("permission", perm("ls"))).out, "");
 
   const layout = ["limits", "request", "allow", "deny", "always", "sessions", "option", "option", "option"];
@@ -100,17 +110,17 @@ async function main() {
   await hook("statusline", { model: { display_name: "M" }, rate_limits: { five_hour: { used_percentage: 42, resets_at: reset }, seven_day: { used_percentage: 93, resets_at: reset } } });
   await sleep(400);
   await shows("limits", />42<tspan/);
-  const shots = { limiti: images.limits };
+  const shots = { limits: images.limits };
   await press("limits");
   await shows("limits", />93<tspan/);
 
-  // Consenti, con protezione dalle pressioni immediate.
+  // Allow, with protection against immediate presses.
   let p = hook("permission", perm("npm test"));
   await sleep(250);
   await press("allow");
   await shows("request", /npm test/);
   await sleep(700);
-  shots.richiesta = images.request; shots.consenti = images.allow;
+  shots.request = images.request; shots.allow = images.allow;
   await press("allow");
   assert.deepEqual(await decision(p), { behavior: "allow" });
 
@@ -118,16 +128,16 @@ async function main() {
   await sleep(1100); await press("deny");
   assert.equal((await decision(p)).behavior, "deny");
 
-  // Comando pericoloso: segnalato, ma basta una pressione breve.
+  // Dangerous command: flagged, but a short press is enough.
   p = hook("permission", perm("Remove-Item -Recurse -Force C:/x", { tool_name: "PowerShell" }));
   await sleep(1100);
-  await shows("allow", /PERICOLOSO/);
+  await shows("allow", /DANGEROUS/);
   await press("deny");
   await p;
 
   p = hook("permission", perm("sudo rm -rf /tmp/x <&>"));
-  await sleep(1100); await shows("allow", /PERICOLOSO/);
-  shots.pericolo = images.request;
+  await sleep(1100); await shows("allow", /DANGEROUS/);
+  shots.danger = images.request;
   await press("allow");
     assert.equal((await decision(p)).behavior, "allow");
 
@@ -136,71 +146,87 @@ async function main() {
   await sleep(1100); await press("always");
   assert.deepEqual((await decision(p)).updatedPermissions, [rule]);
 
-  // Risolta a schermo: PostToolUse la toglie dal deck.
+  // Resolved on screen: PostToolUse removes it from the deck.
   p = hook("permission", perm("pwd"));
   await sleep(300);
   await hook("event", { ...perm("pwd"), hook_event_name: "PostToolUse" });
   assert.equal((await p).out, "");
 
-  // Hook interrotto da Claude Code: la richiesta sparisce.
-  p = hook("permission", perm("echo interrotto"));
+  // Hook killed by Claude Code: the request disappears.
+  p = hook("permission", perm("echo interrupted"));
   await sleep(300); p.kill(); await sleep(400);
-  await shows("request", /nessuna richiesta/);
+  await shows("request", /no request/);
 
-  // Domande: singola, poi a scelta multipla.
+  // Questions: single choice, then multiple choice.
   const questions = [
-    { question: "Quale database usare?", header: "Database", multiSelect: false, options: [{ label: "SQLite" }, { label: "PostgreSQL" }] },
-    { question: "Quali test?", header: "Test", multiSelect: true, options: [{ label: "Unit" }, { label: "E2E" }, { label: "Lint" }] },
+    { question: "Which database?", header: "Database", multiSelect: false, options: [{ label: "SQLite" }, { label: "PostgreSQL" }] },
+    { question: "Which tests?", header: "Test", multiSelect: true, options: [{ label: "Unit" }, { label: "E2E" }, { label: "Lint" }] },
   ];
   p = hook("permission", { ...perm(""), tool_name: "AskUserQuestion", tool_input: { questions } });
   await sleep(1100);
-  shots.domanda = images.request; shots.opzione = images.opt2;
+  shots.question = images.request; shots.option = images.opt2;
   await press("opt2");
   await sleep(1100);
   await press("opt3"); await press("opt1");
-  shots.selezionata = images.opt1;
+  shots.selected = images.opt1;
   await press("allow");
   const d = await decision(p);
-  assert.deepEqual(d.updatedInput, { questions, answers: { "Quale database usare?": "PostgreSQL", "Quali test?": "Unit, Lint" } });
+  assert.deepEqual(d.updatedInput, { questions, answers: { "Which database?": "PostgreSQL", "Which tests?": "Unit, Lint" } });
 
-  await hook("event", { hook_event_name: "Stop", session_id: "s1", cwd: "/x/progetto" });
+  await hook("event", { hook_event_name: "Stop", session_id: "s1", cwd: "/x/project" });
   await sleep(400);
-  await shows("sessions", /1 finite/);
-  shots.sessioni = images.sessions;
+  await shows("sessions", /1 done/);
+  shots.sessions = images.sessions;
 
-  // Modo: il tasto attiva e disattiva il manuale forzato letto dall'hook.
+  // Mode: the key toggles the forced manual mode read by the hook.
   frame({ event: "willAppear", context: "mode", action: "io.github.markus-stline.claudecode-dashboard.mode", device: "d", payload: { settings: {}, coordinates: { row: 3, column: 0 } } });
-  await hook("event", { hook_event_name: "UserPromptSubmit", session_id: "s1", cwd: "/x/progetto", permission_mode: "auto" });
+  await hook("event", { hook_event_name: "UserPromptSubmit", session_id: "s1", cwd: "/x/project", permission_mode: "auto" });
   await sleep(400);
-  await shows("mode", />DA APP<.*>ora: automatico</);
+  await shows("mode", />FROM APP<.*>now: auto</);
   assert.equal((await hook("mode", {})).out, "");
   await press("mode");
-  await shows("mode", /forzato dal deck/);
-  shots.modo = images.mode;
+  await shows("mode", /forced by deck/);
+  shots.mode = images.mode;
   assert.equal(JSON.parse((await hook("mode", {})).out).hookSpecificOutput.permissionDecision, "ask");
+  const reason = async () => JSON.parse((await hook("mode", {})).out).hookSpecificOutput.permissionDecisionReason;
+  assert.equal(await reason(), "Manual mode forced from the deck");
+
+  // Language: chosen by the user, it applies to keys and to the messages sent to Claude Code.
+  frame({ event: "didReceiveGlobalSettings", payload: { settings: { language: "it" } } });
+  await shows("mode", /forzato dal deck/);
+  await shows("request", /nessuna richiesta/);
+  await shows("sessions", />SESSIONI</);
+  assert.equal(await reason(), "Manuale forzato dal deck");
+  p = hook("permission", perm("ls"));
+  await sleep(1100); await shows("deny", />NEGA</); await press("deny");
+  assert.equal((await decision(p)).message, "Negato dall'utente tramite Stream Deck.");
+  // Back to automatic: the system language of this test is English.
+  frame({ event: "didReceiveGlobalSettings", payload: { settings: { language: "auto" } } });
+  await shows("request", /no request/);
+  assert.equal(await reason(), "Manual mode forced from the deck");
   await press("mode");
   assert.equal((await hook("mode", {})).out, "");
 
-  // Modello: cambia solo il campo "model", senza toccare il resto.
+  // Model: only the "model" field changes, the rest is untouched.
   const file = path.join(tmp, "settings.json"), saved = () => JSON.parse(fs.readFileSync(file, "utf8"));
   fs.writeFileSync(file, JSON.stringify({ hooks: { Stop: [] } }));
   frame({ event: "willAppear", context: "model", action: "io.github.markus-stline.claudecode-dashboard.model", device: "d", payload: { settings: {}, coordinates: { row: 3, column: 1 } } });
   await press("model");
   assert.deepEqual(saved(), { hooks: { Stop: [] }, model: "opus" });
   await shows("model", />OPUS</);
-  shots.modello = images.model;
+  shots.model = images.model;
   for (let i = 0; i < 4; i++) await press("model");
   assert.deepEqual(saved(), { hooks: { Stop: [] } });
-  fs.writeFileSync(file, "{rotto");
+  fs.writeFileSync(file, "{broken");
   await press("model");
-  assert.equal(fs.readFileSync(file, "utf8"), "{rotto");
+  assert.equal(fs.readFileSync(file, "utf8"), "{broken");
 
   if (process.argv[2]) for (const [n, svg] of Object.entries(shots)) fs.writeFileSync(path.join(process.argv[2], `${n}.svg`), svg);
-  console.log("OK: tutti i test superati");
+  console.log("OK: all tests passed");
   server.close(); socket.destroy();
 }
 main().catch((e) => { console.error(e); process.exitCode = 1; }).finally(() => {
   child?.kill();
   try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); } catch {}
-  process.exit(); // un test fallito non deve lasciare appeso il processo
+  process.exit(); // a failed test must not leave the process hanging
 });

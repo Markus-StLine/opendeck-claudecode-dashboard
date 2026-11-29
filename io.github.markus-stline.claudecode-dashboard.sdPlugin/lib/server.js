@@ -1,4 +1,4 @@
-// Server HTTP locale (socket Unix o named pipe di Windows): riceve hook e statusline.
+// Local HTTP server (Unix socket or Windows named pipe): receives hooks and statusline.
 "use strict";
 const fs = require("node:fs");
 const http = require("node:http");
@@ -9,7 +9,7 @@ const { socketPath, token, sign } = require("./paths");
 
 const SOCKET = socketPath();
 const WINDOWS = process.platform === "win32";
-const TTL = 590_000; // poco meno del timeout dell'hook
+const TTL = 590_000; // slightly less than the hook timeout
 
 function start(hasKeys) {
   const secret = token(true);
@@ -27,7 +27,7 @@ function start(hasKeys) {
         res.end(text);
       };
       if (req.url === "/permission") {
-        // Se sul deck non c'è modo di rispondere, non trattenere Claude Code.
+        // If the deck has no way to answer, don't hold Claude Code.
         if (!hasKeys(json.tool_name)) return reply(null);
         const cancel = requests.add(json, reply, TTL);
         res.on("close", () => { if (!res.writableEnded) cancel(); });

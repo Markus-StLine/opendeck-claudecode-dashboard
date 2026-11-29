@@ -1,5 +1,5 @@
-// Hook di Claude Code.  Uso: node deck-hook.js permission|event|mode|statusline
-// Se il plugin non è attivo non risponde nulla: Claude Code prosegue normalmente.
+// Claude Code hook.  Usage: node deck-hook.js permission|event|mode|statusline
+// If the plugin is not running it answers nothing: Claude Code carries on as usual.
 "use strict";
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -11,11 +11,11 @@ const { manualFlag, socketPath, token, sign } = require(shared);
 const kind = process.argv[2];
 const debug = (msg) => process.env.CLAUDE_DECK_DEBUG && process.stderr.write(`deck-hook ${kind}: ${msg}\n`);
 
-// Invia l'input al plugin; restituisce la risposta solo se firmata correttamente.
+// Sends the input to the plugin; returns the reply only if correctly signed.
 function post(route, body, timeout) {
   return new Promise((resolve) => {
     const secret = token(false);
-    if (!secret) { debug("segreto assente"); return resolve(""); }
+    if (!secret) { debug("missing secret"); return resolve(""); }
     const nonce = crypto.randomBytes(16).toString("hex");
     const req = http.request({ socketPath: socketPath(), path: `/${route}`, method: "POST", headers: { "Content-Type": "application/json", "x-deck-nonce": nonce } }, (res) => {
       let out = "";
@@ -46,7 +46,11 @@ async function main() {
   process.stdin.setEncoding("utf8");
   for await (const chunk of process.stdin) body += chunk;
   if (kind === "mode") {
-    if (fs.existsSync(manualFlag)) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "Manuale forzato dal deck" } }));
+    if (fs.existsSync(manualFlag)) {
+      let reason = "";
+      try { reason = fs.readFileSync(manualFlag, "utf8").trim(); } catch (e) { debug(e.message); }
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: reason || "Manual mode forced from the deck" } }));
+    }
   } else if (kind === "statusline") {
     await post("statusline", body, 2000);
     process.stdout.write(statusLine(body));

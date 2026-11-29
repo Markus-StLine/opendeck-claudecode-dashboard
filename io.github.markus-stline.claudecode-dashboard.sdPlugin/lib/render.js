@@ -1,5 +1,6 @@
-// Disegno dei tasti (SVG 144x144).
+// Key drawing (144x144 SVG).
 "use strict";
+const { t, dateLocale } = require("./i18n");
 const esc = (s) => String(s).replace(/[\u0000-\u0008\u000b-\u001f￾￿]/g, "").replace(/[\ud800-\udfff]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const FONT = "Inter, 'Adwaita Sans', 'Noto Sans', sans-serif";
@@ -8,7 +9,7 @@ const C = { brand: "#E8825A", green: "#34D399", amber: "#FBBF24", red: "#F87171"
 function text(s, x, y, size, color = C.text, weight = 600, extra = "") {
   return `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" text-anchor="middle" fill="${color}" ${extra}>${esc(s)}</text>`;
 }
-// Etichetta in maiuscoletto spaziato.
+// Spaced uppercase label.
 const caps = (s, y, color = C.muted, size = 13) => text(s, 72, y, size, color, 700, 'letter-spacing="1.6"');
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
@@ -27,7 +28,7 @@ function wrap(s, width) {
   return lines;
 }
 
-// Icone al tratto su griglia 24x24.
+// Line icons on a 24x24 grid.
 const ICONS = {
   check: "M4.5 12.5l5 5L19.5 7",
   cross: "M6 6l12 12M18 6L6 18",
@@ -44,7 +45,7 @@ function icon(name, cx, cy, size, color, width = 2.2) {
   return `<path d="${ICONS[name]}" transform="translate(${cx - size / 2} ${cy - size / 2}) scale(${k})" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-// Cartolina arrotondata; "glow" colora il fondo, "border" la contorna.
+// Rounded card; "glow" tints the background, "border" outlines it.
 function frame(inner, { glow, border, solid } = {}) {
   const [top, bottom] = solid || ["#1A1E29", "#0D0F15"];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><defs>` +
@@ -62,21 +63,21 @@ const badge = (name, color, cy = 58, on = true) =>
 function when(ms) {
   if (!ms) return "";
   const d = new Date(ms);
-  const t = d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-  return d.toDateString() === new Date().toDateString() ? t : `${d.toLocaleDateString("it-IT", { weekday: "short" })} ${t}`;
+  const time = d.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(dateLocale(), { weekday: "short" })} ${time}`;
 }
 
-const PROBLEMS = { login: ["LOGIN", "claude auth login"], expired: ["SCADUTO", "apri claude"], offline: ["OFFLINE", "riprovo"], nodata: ["…", "nessun dato"] };
+const PROBLEMS = ["login", "expired", "offline", "nodata"];
 
 function limits(mode, w, problem, updated) {
-  const label = mode === "5h" ? "5 ORE" : "7 GIORNI";
+  const label = t(`limits.${mode}`);
   if (!w) {
-    const [a, b] = PROBLEMS[problem] || ["ERRORE", problem || ""];
+    const [a, b] = PROBLEMS.includes(problem) ? [t(`problem.${problem}`), t(`problem.${problem}.hint`)] : [t("error"), problem || ""];
     return frame(caps(label, 34, C.brand) + text(a, 72, 84, 26, C.text, 800) + text(b, 72, 114, 12, C.muted, 500), { glow: C.brand });
   }
   const stale = Date.now() - updated > 15 * 60_000;
   const color = stale ? C.muted : w.pct >= 90 ? C.red : w.pct >= 70 ? C.amber : C.green;
-  // arco di 270 gradi, aperto in basso
+  // 270-degree arc, open at the bottom
   const R = 50, full = 2 * Math.PI * R, arc = full * 0.75;
   const ring = (len, stroke, extra = "") =>
     `<circle cx="72" cy="66" r="${R}" fill="none" stroke="${stroke}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${full.toFixed(1)}" transform="rotate(135 72 66)" ${extra}/>`;
@@ -86,18 +87,18 @@ function limits(mode, w, problem, updated) {
     (w.pct > 0 ? ring((arc * w.pct) / 100, color) : "") +
     `<text x="72" y="77" font-family="${FONT}" font-weight="800" text-anchor="middle" fill="${C.text}" font-size="36" letter-spacing="-1">${n}<tspan font-size="17" font-weight="700" fill="${color}" dx="1">%</tspan></text>` +
     caps(label, 108, C.brand, 12) +
-    text(stale ? "dato vecchio" : w.reset ? `↻ ${when(w.reset)}` : "", 72, 130, 13, C.muted, 600),
+    text(stale ? t("limits.stale") : w.reset ? `↻ ${when(w.reset)}` : "", 72, 130, 13, C.muted, 600),
     { glow: color });
 }
 
 function request(q, count, blink) {
-  if (!q) return frame(badge("spark", C.brand, 55) + caps("DASHBOARD", 108, C.text, 13) + text("nessuna richiesta", 72, 128, 12, C.muted, 500), { glow: C.brand });
+  if (!q) return frame(badge("spark", C.brand, 55) + caps("DASHBOARD", 108, C.text, 13) + text(t("request.none"), 72, 128, 12, C.muted, 500), { glow: C.brand });
   const question = q.questions?.[q.qIndex];
   const lines = wrap(question ? question.question : q.text, 16);
   const pages = Math.max(1, Math.ceil(lines.length / 4));
   const page = q.page % pages;
   const accent = q.danger ? C.red : question ? C.blue : C.amber;
-  const title = question ? question.header || "Domanda" : q.tool.replace(/^mcp__.*__/, "");
+  const title = question ? question.header || t("request.question") : q.tool.replace(/^mcp__.*__/, "");
   return frame(
     `<rect x="16" y="13" width="112" height="26" rx="13" fill="${accent}"/>` +
     text(clip(title, 11).toUpperCase() + (count > 1 ? ` +${count - 1}` : ""), 72, 31, 13, "#0D0F15", 800, 'letter-spacing="0.8"') +
@@ -110,9 +111,9 @@ function button(kind, q, armed) {
   const permission = q && !q.questions;
   const confirm = q?.questions?.[q.qIndex].multiSelect && q.picked.size > 0;
   const defs = {
-    allow: { on: permission || confirm, solid: ["#22B573", "#0B7A4B"], color: C.green, icon: "check", label: confirm ? "CONFERMA" : "CONSENTI", hint: permission && q.danger ? "PERICOLOSO" : "" },
-    deny: { on: !!q, solid: ["#EF5350", "#A3202B"], color: C.red, icon: "cross", label: "NEGA", hint: "" },
-    always: { on: permission && q.suggestions.some((s) => s.behavior !== "deny" && s.type !== "setMode"), solid: ["#1FB6A6", "#0C6A6E"], color: C.teal, icon: "always", label: "SEMPRE", hint: "" },
+    allow: { on: permission || confirm, solid: ["#22B573", "#0B7A4B"], color: C.green, icon: "check", label: t(confirm ? "button.confirm" : "button.allow"), hint: permission && q.danger ? t("button.danger") : "" },
+    deny: { on: !!q, solid: ["#EF5350", "#A3202B"], color: C.red, icon: "cross", label: t("button.deny"), hint: "" },
+    always: { on: permission && q.suggestions.some((s) => s.behavior !== "deny" && s.type !== "setMode"), solid: ["#1FB6A6", "#0C6A6E"], color: C.teal, icon: "always", label: t("button.always"), hint: "" },
   };
   const d = defs[kind];
   if (!(d.on && armed)) return frame(badge(d.icon, d.color, 58, false) + caps(d.label, 116, C.dim, 15));
@@ -141,29 +142,29 @@ function sessions(c, blink) {
   const total = c.working + c.waiting + c.done + c.idle;
   const row = (y, n, label, color) =>
     `<circle cx="25" cy="${y - 5}" r="4.5" fill="${n ? color : C.dim}"/>` +
-    `<text x="39" y="${y}" font-family="${FONT}" font-size="15" font-weight="600" fill="${n ? C.text : C.muted}">${n} ${label}</text>`;
+    `<text x="39" y="${y}" font-family="${FONT}" font-size="15" font-weight="600" fill="${n ? C.text : C.muted}">${n} ${esc(label)}</text>`;
   return frame(
-    caps("SESSIONI", 29, C.violet, 12) +
-    row(58, c.working, "al lavoro", C.blue) + row(82, c.waiting, "in attesa", C.amber) + row(106, c.done, "finite", C.green) +
-    text(c.last ? clip(c.last.project, 16) : total ? "" : "nessuna attiva", 72, 129, 11, C.muted, 500),
+    caps(t("sessions.title"), 29, C.violet, 12) +
+    row(58, c.working, t("sessions.working"), C.blue) + row(82, c.waiting, t("sessions.waiting"), C.amber) + row(106, c.done, t("sessions.done"), C.green) +
+    text(c.last ? clip(c.last.project, 16) : total ? "" : t("sessions.none"), 72, 129, 11, C.muted, 500),
     { glow: C.violet, border: c.waiting && blink ? C.amber : null });
 }
 
-const MODES = { default: "manuale", auto: "automatico", acceptEdits: "accetta modifiche", plan: "piano", dontAsk: "non chiedere", bypassPermissions: "senza controlli" };
+const MODES = ["default", "auto", "acceptEdits", "plan", "dontAsk", "bypassPermissions"];
 
 function mode(forced, appMode) {
-  if (forced) return frame(badge("hand", C.amber, 52) + caps("MANUALE", 105, C.text, 17) + text("forzato dal deck", 72, 126, 12, C.amber, 600), { glow: C.amber, border: C.amber });
-  const name = MODES[appMode] || "non noto";
-  return frame(badge("bolt", C.blue, 52) + caps("DA APP", 105, C.text, 17) + text(`ora: ${name}`, 72, 126, 12, C.muted, 600), { glow: C.blue });
+  if (forced) return frame(badge("hand", C.amber, 52) + caps(t("mode.manual"), 105, C.text, 17) + text(t("mode.forced"), 72, 126, 12, C.amber, 600), { glow: C.amber, border: C.amber });
+  const name = t(`mode.name.${MODES.includes(appMode) ? appMode : "unknown"}`);
+  return frame(badge("bolt", C.blue, 52) + caps(t("mode.app"), 105, C.text, 17) + text(t("mode.now", { mode: name }), 72, 126, 12, C.muted, 600), { glow: C.blue });
 }
 
 function model(name) {
-  const label = name === null ? "ERRORE" : name === "default" ? "PREDEF." : name.replace(/^claude-/, "").toUpperCase();
+  const label = name === null ? t("error") : name === "default" ? t("model.default") : name.replace(/^claude-/, "").toUpperCase();
   return frame(badge("chip", C.brand, 52) + text(clip(label, 12), 72, 107, label.length > 8 ? 15 : 20, C.text, 800, 'letter-spacing="1"') +
-    text("nuove sessioni CLI", 72, 127, 11, C.muted, 600), { glow: C.brand });
+    text(t("model.scope"), 72, 127, 11, C.muted, 600), { glow: C.brand });
 }
 
-// Immagini statiche per l'elenco azioni di OpenDeck.
+// Static images for the OpenDeck action list.
 function staticIcon(name, color) {
   return frame(`<circle cx="72" cy="72" r="48" fill="${color}" fill-opacity="0.18"/>` + icon(name, 72, 72, 60, color, 2.4), { glow: color });
 }

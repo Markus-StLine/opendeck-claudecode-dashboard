@@ -1,4 +1,4 @@
-// Percorsi e autenticazione condivisi tra plugin, hook e installer (Linux, macOS, Windows).
+// Paths and authentication shared by plugin, hooks and installer (Linux, macOS, Windows).
 "use strict";
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -17,8 +17,8 @@ function socketPath() {
   return path.join(deckDir, "deck.sock");
 }
 
-// Segreto nella cartella dell'utente: il plugin firma le risposte, così un altro
-// processo che occupasse il canale non può approvare richieste.
+// Secret in the user's folder: the plugin signs its replies, so another process
+// squatting on the channel cannot approve requests.
 function token(create) {
   try { return fs.readFileSync(tokenFile, "utf8").trim() || null; } catch {}
   if (!create) return null;

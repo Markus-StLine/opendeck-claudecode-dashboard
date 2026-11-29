@@ -1,7 +1,7 @@
-// Limiti di utilizzo. Due fonti, vince il dato più recente:
-//  1. endpoint OAuth, con il token di `claude auth login` (file, o Portachiavi su macOS;
-//     sola lettura, mai rinnovato);
-//  2. campo rate_limits della statusline, inoltrato sul socket da hooks/statusline.sh.
+// Usage limits. Two sources, the most recent data wins:
+//  1. OAuth endpoint, with the `claude auth login` token (file, or Keychain on macOS;
+//     read only, never refreshed);
+//  2. rate_limits field of the statusline, forwarded on the socket by hooks/deck-hook.js.
 "use strict";
 const fs = require("node:fs");
 const os = require("node:os");
@@ -35,7 +35,7 @@ function fromStatusline(json) {
   if (ok) usage.problem = null;
 }
 
-// Su macOS il login sta nel Portachiavi; il file esiste solo come ripiego.
+// On macOS the login lives in the Keychain; the file only exists as a fallback.
 async function credentials() {
   try { return JSON.parse(fs.readFileSync(CRED, "utf8")).claudeAiOauth; } catch {}
   if (process.platform !== "darwin" || process.env.CLAUDE_CONFIG_DIR) return null;
@@ -80,7 +80,7 @@ function fail(problem, wait) {
   usage.nextPoll = Date.now() + wait;
 }
 
-// Una finestra il cui reset è passato torna a zero.
+// A window whose reset time has passed goes back to zero.
 function current(key) {
   const w = usage.windows[key];
   if (w?.reset && Date.now() > w.reset) return { pct: 0, reset: null };

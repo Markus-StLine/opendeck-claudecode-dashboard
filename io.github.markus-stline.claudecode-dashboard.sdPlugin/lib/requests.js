@@ -1,17 +1,18 @@
-// Coda delle richieste di interazione (hook PermissionRequest) e stato delle sessioni.
+// Queue of interaction requests (PermissionRequest hook) and session state.
 "use strict";
 const path = require("node:path");
 const { isDeepStrictEqual } = require("node:util");
+const { t } = require("./i18n");
 
-const queue = [];          // richieste in attesa; queue[0] è quella mostrata
+const queue = [];          // pending requests; queue[0] is the one shown
 const sessions = new Map(); // session_id -> { project, state, at }
 let shownSince = 0, seq = 0;
-let appMode = null;        // ultimo permission_mode ricevuto da una sessione
+let appMode = null;        // last permission_mode received from a session
 
 const DANGER = /\brm\s+(-\S*[rf]|--recursive|--force)|\bsudo\b|\bdoas\b|\bmkfs|\bdd\s+if=|\bgit\s+(push\b.*(--force|-f\b)|reset\s+--hard|clean\s+-\S*f)|\b(curl|wget)\b[^|]*\|\s*(ba|z|fi)?sh\b|\bchmod\s+(-R\s+)?777\b|>\s*\/dev\/sd|\b(shutdown|reboot|poweroff)\b|\bRemove-Item\b[^|;]*-(Recurse|Force)|\b(rmdir|rd|del|erase)\s+\/[sq]\b|\bFormat-Volume\b|\bStop-Computer\b|\bRestart-Computer\b/i;
 
 function describe(tool, input = {}) {
-  if (tool === "ExitPlanMode") return String(input.plan || "Approvare il piano?");
+  if (tool === "ExitPlanMode") return String(input.plan || t("request.plan"));
   const v = input.command ?? input.file_path ?? input.url ?? input.query ?? input.pattern;
   return String(v ?? JSON.stringify(input));
 }
@@ -34,7 +35,7 @@ function remove(item, answer) {
   if (s && !queue.some((q) => q.session === item.session)) s.state = "working";
 }
 
-// reply(null) = nessuna decisione: resta il dialogo a schermo.
+// reply(null) = no decision: the on-screen dialog stays.
 function add(ev, reply, ttl) {
   touch(ev, "waiting");
   const tool = ev.tool_name || "?";
@@ -49,7 +50,7 @@ function add(ev, reply, ttl) {
     at: Date.now(),
   };
   item.timer = setTimeout(() => remove(item, null), ttl);
-  console.log(`richiesta ${item.id}: ${tool}, suggerimenti: ${item.suggestions.map((s) => `${s.type}/${s.behavior || s.mode || "-"}`).join(" ") || "nessuno"}`);
+  console.log(`request ${item.id}: ${tool}, suggestions: ${item.suggestions.map((s) => `${s.type}/${s.behavior || s.mode || "-"}`).join(" ") || "none"}`);
   if (!queue.length) shownSince = Date.now();
   queue.push(item);
   return () => { clearTimeout(item.timer); remove(item, null); };
@@ -60,7 +61,7 @@ function decide(item, decision) {
   remove(item, { hookSpecificOutput: { hookEventName: "PermissionRequest", decision } });
 }
 
-// Ignora le pressioni subito dopo che la richiesta mostrata è cambiata.
+// Ignores presses right after the shown request has changed.
 function armed() { return queue.length > 0 && Date.now() - shownSince > 700; }
 
 function allow() {
@@ -86,7 +87,7 @@ function always() {
 function deny() {
   const q = head();
   if (!q || !armed()) return false;
-  decide(q, { behavior: "deny", message: "Negato dall'utente tramite Stream Deck." });
+  decide(q, { behavior: "deny", message: t("request.denied") });
   return true;
 }
 
@@ -116,7 +117,7 @@ function rotate() {
   shownSince = Date.now();
 }
 
-// Eventi informativi: aggiornano lo stato e tolgono le richieste già risolte a schermo.
+// Informational events: update state and drop requests already resolved on screen.
 function event(ev) {
   if (ev.permission_mode) appMode = ev.permission_mode;
   const name = ev.hook_event_name;

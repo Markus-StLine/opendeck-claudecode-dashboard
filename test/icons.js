@@ -1,4 +1,4 @@
-// Rigenera le icone statiche del plugin:  node test/icons.js
+// Regenerates the plugin's static icons:  node test/icons.js
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
