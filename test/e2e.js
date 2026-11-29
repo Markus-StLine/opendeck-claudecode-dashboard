@@ -12,7 +12,7 @@ const root = path.join(__dirname, "..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-"));
 const windows = process.platform === "win32";
 const channel = (name) => (windows ? `\\\\.\\pipe\\${path.basename(tmp)}-${name}` : path.join(tmp, `${name}.sock`));
-const env = { ...process.env, CLAUDE_DECK_SOCKET: channel("s"), CLAUDE_CONFIG_DIR: tmp };
+const env = { ...process.env, CLAUDE_DECK_SOCKET: channel("s"), CLAUDE_CONFIG_DIR: tmp, CLAUDE_DECK_DEBUG: "1" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const images = {}, events = [];
 let socket, child;
@@ -49,6 +49,7 @@ function hook(kind, json, extra = {}) {
   const p = spawn(process.execPath, [path.join(root, "hooks", "deck-hook.js"), kind], { env: { ...env, ...extra } });
   let out = "";
   p.stdout.on("data", (d) => (out += d));
+  p.stderr.pipe(process.stderr, { end: false });
   p.stdin.end(JSON.stringify(json));
   const done = new Promise((r) => p.on("close", (code) => r({ code, out })));
   done.kill = () => p.kill();
@@ -65,7 +66,7 @@ async function main() {
   server.on("upgrade", (req, s) => {
     const accept = crypto.createHash("sha1").update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
     s.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
-    socket = s; s.on("data", read);
+    socket = s; s.on("data", read); s.on("error", () => {}); // su Windows la chiusura arriva come reset
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const plugin = path.join(root, "io.local.claudecode.sdPlugin");
@@ -192,4 +193,8 @@ async function main() {
   console.log("OK: tutti i test superati");
   server.close(); socket.destroy();
 }
-main().catch((e) => { console.error(e); process.exitCode = 1; }).finally(() => { child?.kill(); fs.rmSync(tmp, { recursive: true, force: true }); });
+main().catch((e) => { console.error(e); process.exitCode = 1; }).finally(() => {
+  child?.kill();
+  try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); } catch {}
+  process.exit(); // un test fallito non deve lasciare appeso il processo
+});

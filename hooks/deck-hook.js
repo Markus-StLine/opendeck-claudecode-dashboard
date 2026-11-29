@@ -9,12 +9,13 @@ const path = require("node:path");
 const shared = fs.existsSync(path.join(__dirname, "paths.js")) ? "./paths" : "../io.local.claudecode.sdPlugin/lib/paths";
 const { manualFlag, socketPath, token, sign } = require(shared);
 const kind = process.argv[2];
+const debug = (msg) => process.env.CLAUDE_DECK_DEBUG && process.stderr.write(`deck-hook ${kind}: ${msg}\n`);
 
 // Invia l'input al plugin; restituisce la risposta solo se firmata correttamente.
 function post(route, body, timeout) {
   return new Promise((resolve) => {
     const secret = token(false);
-    if (!secret) return resolve("");
+    if (!secret) { debug("segreto assente"); return resolve(""); }
     const nonce = crypto.randomBytes(16).toString("hex");
     const req = http.request({ socketPath: socketPath(), path: `/${route}`, method: "POST", headers: { "Content-Type": "application/json", "x-deck-nonce": nonce } }, (res) => {
       let out = "";
@@ -24,7 +25,7 @@ function post(route, body, timeout) {
       res.on("error", () => resolve(""));
     });
     const timer = setTimeout(() => req.destroy(), timeout);
-    req.on("error", () => resolve(""));
+    req.on("error", (e) => { debug(e.message); resolve(""); });
     req.on("close", () => clearTimeout(timer));
     req.end(body);
   });
@@ -53,4 +54,4 @@ async function main() {
   else if (kind === "event") await post("event", body, 3000);
 }
 
-main().catch(() => {});
+main().catch((e) => debug(e.message));
