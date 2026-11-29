@@ -60,7 +60,7 @@ Pull requests with new languages are welcome.
 | System | Status |
 |---|---|
 | Linux | tested on real hardware (0.1.0; in 0.1.1 the Allow key and the language menu) |
-| Windows | tested on real hardware (0.1.1; the guided setup and the long press on Model, new in 0.1.2, only in automated tests): installation of the `.streamDeckPlugin` from OpenDeck, hooks, Allow, Deny, Always allow, single and multiple choice questions, Limits, Sessions, Mode, Model and language |
+| Windows | tested on real hardware (0.1.1; in 0.1.2 also the guided setup and the long press on Model): installation of the `.streamDeckPlugin` from OpenDeck, hooks, Allow, Deny, Always allow, single and multiple choice questions, Limits, Sessions, Mode, Model and language |
 | macOS | tried on an Intel machine (0.1.2): guided setup, Allow, Deny, Always allow, single and multiple choice questions, Limits, Mode and opening the model menu with a long press; not tried on Apple Silicon |
 
 Only [OpenDeck](https://github.com/nekename/OpenDeck) is supported: the official Elgato Stream Deck software is not supported. Close that software before using OpenDeck.
