@@ -8,7 +8,7 @@ const server = require("./lib/server");
 const mode = require("./lib/mode");
 const model = require("./lib/model");
 
-const PREFIX = "io.local.claudecode.";
+const PREFIX = "io.github.markus-stline.claudecode-dashboard.";
 const HOLD_MS = 800;
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^-+/, "")] = process.argv[i + 1];

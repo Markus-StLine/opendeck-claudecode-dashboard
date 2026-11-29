@@ -24,7 +24,7 @@ try {
   assert.deepEqual(s.hooks.PermissionRequest[0], other);
   assert.equal(s.hooks.PermissionRequest.length, 2);
   assert.equal(s.hooks.Stop.length, 1, "il vecchio hook in shell è sostituito");
-  assert.ok(fs.existsSync(path.join(plugins, "io.local.claudecode.sdPlugin", "manifest.json")));
+  assert.ok(fs.existsSync(path.join(plugins, "io.github.markus-stline.claudecode-dashboard.sdPlugin", "manifest.json")));
   assert.ok(fs.existsSync(path.join(claude, "claude-deck", "token")));
   const h = s.hooks.PermissionRequest[1].hooks[0];
   const out = spawnSync(h.command, h.args, { env, input: "{}", encoding: "utf8" });
@@ -32,6 +32,18 @@ try {
   const line = spawnSync(s.statusLine.command, { env, shell: true, input: '{"rate_limits":{"five_hour":{"used_percentage":12}}}', encoding: "utf8" });
   assert.equal(line.stdout, "Claude | 5h 12%");
   assert.equal(run("--uninstall").status, 0);
+  assert.deepEqual(load(), { model: "x", hooks: { PermissionRequest: [other] } });
+  // Come dopo l'installazione da OpenDeck: l'installer è dentro il plugin.
+  const installed = path.join(plugins, "io.github.markus-stline.claudecode-dashboard.sdPlugin");
+  fs.cpSync(path.join(root, "io.github.markus-stline.claudecode-dashboard.sdPlugin"), installed, { recursive: true });
+  fs.cpSync(path.join(root, "hooks"), path.join(installed, "setup", "hooks"), { recursive: true });
+  fs.copyFileSync(path.join(root, "install.js"), path.join(installed, "setup", "install.js"));
+  fs.mkdirSync(path.join(plugins, "io.local.claudecode.sdPlugin"));
+  const own = spawnSync(process.execPath, [path.join(installed, "setup", "install.js")], { env, encoding: "utf8" });
+  assert.equal(own.status, 0, own.stderr);
+  assert.equal(load().hooks.PermissionRequest.length, 2);
+  assert.ok(!fs.existsSync(path.join(plugins, "io.local.claudecode.sdPlugin")), "rimossa la vecchia versione");
+  assert.equal(spawnSync(process.execPath, [path.join(installed, "setup", "install.js"), "--uninstall"], { env }).status, 0);
   assert.deepEqual(load(), { model: "x", hooks: { PermissionRequest: [other] } });
   fs.writeFileSync(settings, "{rotto");
   assert.equal(run().status, 1);

@@ -75,7 +75,7 @@ async function main() {
     socket = s; s.on("data", read); s.on("error", () => {}); // su Windows la chiusura arriva come reset
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const plugin = path.join(root, "io.local.claudecode.sdPlugin");
+  const plugin = path.join(root, "io.github.markus-stline.claudecode-dashboard.sdPlugin");
   const [command, first] = process.platform === "linux" ? [path.join(plugin, "run.sh"), []] : [process.execPath, [path.join(plugin, "plugin.js")]];
   child = spawn(command, [...first, "-port", server.address().port, "-pluginUUID", "u", "-registerEvent", "registerPlugin", "-info", "{}"], { env, stdio: "inherit" });
   await sleep(700);
@@ -92,7 +92,7 @@ async function main() {
   assert.equal((await hook("permission", perm("ls"))).out, "");
 
   const layout = ["limits", "request", "allow", "deny", "always", "sessions", "option", "option", "option"];
-  layout.forEach((kind, i) => frame({ event: "willAppear", context: i < 6 ? kind : `opt${i - 5}`, action: `io.local.claudecode.${kind}`, device: "d", payload: { settings: {}, coordinates: { row: Math.floor(i / 3), column: i % 3 } } }));
+  layout.forEach((kind, i) => frame({ event: "willAppear", context: i < 6 ? kind : `opt${i - 5}`, action: `io.github.markus-stline.claudecode-dashboard.${kind}`, device: "d", payload: { settings: {}, coordinates: { row: Math.floor(i / 3), column: i % 3 } } }));
   await sleep(400);
   await shows("limits", /LOGIN/);
 
@@ -169,7 +169,7 @@ async function main() {
   shots.sessioni = images.sessions;
 
   // Modo: il tasto attiva e disattiva il manuale forzato letto dall'hook.
-  frame({ event: "willAppear", context: "mode", action: "io.local.claudecode.mode", device: "d", payload: { settings: {}, coordinates: { row: 3, column: 0 } } });
+  frame({ event: "willAppear", context: "mode", action: "io.github.markus-stline.claudecode-dashboard.mode", device: "d", payload: { settings: {}, coordinates: { row: 3, column: 0 } } });
   await hook("event", { hook_event_name: "UserPromptSubmit", session_id: "s1", cwd: "/x/progetto", permission_mode: "auto" });
   await sleep(400);
   await shows("mode", />DA APP<.*>ora: automatico</);
@@ -184,7 +184,7 @@ async function main() {
   // Modello: cambia solo il campo "model", senza toccare il resto.
   const file = path.join(tmp, "settings.json"), saved = () => JSON.parse(fs.readFileSync(file, "utf8"));
   fs.writeFileSync(file, JSON.stringify({ hooks: { Stop: [] } }));
-  frame({ event: "willAppear", context: "model", action: "io.local.claudecode.model", device: "d", payload: { settings: {}, coordinates: { row: 3, column: 1 } } });
+  frame({ event: "willAppear", context: "model", action: "io.github.markus-stline.claudecode-dashboard.model", device: "d", payload: { settings: {}, coordinates: { row: 3, column: 1 } } });
   await press("model");
   assert.deepEqual(saved(), { hooks: { Stop: [] }, model: "opus" });
   await shows("model", />OPUS</);

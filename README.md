@@ -2,23 +2,24 @@
 
 Plugin OpenDeck / Stream Deck per controllare i limiti di Claude Code (Pro) e rispondere alle richieste di Claude dal deck. Non ufficiale.
 
-![Anteprima dei tasti](docs/anteprima.png)
+> **English:** an unofficial OpenDeck plugin to watch Claude Code usage limits and answer its permission prompts and questions from your deck. The interface is in Italian. Hooks must be installed with `setup/install.js` (see below). Linux tested on hardware; macOS and Windows are experimental. Developed with AI assistance.\n\n![Anteprima dei tasti](docs/anteprima.png)
 
 ## Installazione
 
-Scarica `opendeck-claudecode-dashboard-<versione>.zip` dalla [pagina delle release](https://github.com/Markus-StLine/opendeck-claudecode-dashboard/releases/latest), estrailo, apri un terminale nella cartella estratta ed esegui:
+1. In OpenDeck installa il plugin dal catalogo, oppure scarica il file `.streamDeckPlugin` dalla [pagina delle release](https://github.com/Markus-StLine/opendeck-claudecode-dashboard/releases/latest) e installalo da file.
+2. Installa gli hook di Claude Code (necessari per richieste, sessioni e tasto Modo), eseguendo lo script incluso nel plugin:
 
 ```bash
-node install.js
+node ~/.config/opendeck/plugins/io.github.markus-stline.claudecode-dashboard.sdPlugin/setup/install.js
 ```
 
-Da un clone del repository il comando è lo stesso.
+La cartella è quella di Linux: per macOS e Windows vedi sotto. Da un clone del repository basta `node install.js`.
 
-Il file `.streamDeckPlugin` allegato alla release si installa da OpenDeck (Plugins → installa da file) e contiene **solo il plugin**: mostra i limiti e cambia il modello, ma richieste, sessioni e tasto Modo richiedono gli hook, cioè `install.js`.
+3. Riavvia OpenDeck, trascina le azioni della categoria **ClaudeCode Dashboard** sui tasti e apri una nuova sessione di Claude Code.
 
-Poi riavvia OpenDeck, trascina le azioni della categoria **ClaudeCode Dashboard** sui tasti e apri una nuova sessione di Claude Code. Per rimuovere: `node install.js --uninstall`.
+L'installer aggiunge gli hook a `~/.claude/settings.json` (con backup, senza toccare quelli esistenti) e copia i relativi script in `~/.claude/claude-deck/`. Richiede solo Node 22+. Per rimuovere tutto, esegui lo stesso script con `--uninstall`.
 
-L'installer copia il plugin nella cartella di OpenDeck, gli script in `~/.claude/claude-deck/` e aggiunge gli hook a `~/.claude/settings.json` (con backup, senza toccare quelli esistenti). Richiede solo Node 22+. Se la cartella dei plugin è diversa, usa `--plugins-dir`.
+Dalla 0.1 l'identificativo del plugin è cambiato: l'installer rimuove la vecchia cartella e i tasti vanno trascinati di nuovo sul profilo.
 
 ## Sistemi supportati
 
@@ -83,6 +84,6 @@ Se `claude` non è nel PATH, installa la CLI di Claude Code; quella inclusa nell
 - Se neghi una richiesta a schermo, può restare sul deck fino alla fine del turno.
 - Altri hook `PermissionRequest` restano attivi in parallelo: il primo che decide vince.
 
-## Licenza
+## Sviluppo\n\nProgetto sviluppato con l'assistenza di un'IA (Claude Code).\n\n## Licenza
 
 [MIT](LICENSE). Progetto non ufficiale, non affiliato ad Anthropic.

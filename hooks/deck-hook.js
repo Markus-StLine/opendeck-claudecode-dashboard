@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 
-const shared = fs.existsSync(path.join(__dirname, "paths.js")) ? "./paths" : "../io.local.claudecode.sdPlugin/lib/paths";
+const shared = fs.existsSync(path.join(__dirname, "paths.js")) ? "./paths" : "../io.github.markus-stline.claudecode-dashboard.sdPlugin/lib/paths";
 const { manualFlag, socketPath, token, sign } = require(shared);
 const kind = process.argv[2];
 const debug = (msg) => process.env.CLAUDE_DECK_DEBUG && process.stderr.write(`deck-hook ${kind}: ${msg}\n`);
