@@ -9,16 +9,26 @@ Plugin OpenDeck / Stream Deck per controllare i limiti di Claude Code (Pro) e ri
 Scarica `opendeck-claudecode-dashboard-<versione>.zip` dalla [pagina delle release](https://github.com/Markus-StLine/opendeck-claudecode-dashboard/releases/latest), estrailo, apri un terminale nella cartella estratta ed esegui:
 
 ```bash
-python3 install.py
+node install.js
 ```
 
-In alternativa, da un clone del repository: `./install.py`.
+Da un clone del repository il comando è lo stesso.
 
-Il file `.streamDeckPlugin` allegato alla release si installa da OpenDeck (Plugins → installa da file) e contiene **solo il plugin**: mostra i limiti e cambia il modello, ma richieste, sessioni e tasto Modo richiedono gli hook, cioè `install.py`.
+Il file `.streamDeckPlugin` allegato alla release si installa da OpenDeck (Plugins → installa da file) e contiene **solo il plugin**: mostra i limiti e cambia il modello, ma richieste, sessioni e tasto Modo richiedono gli hook, cioè `install.js`.
 
-Poi riavvia OpenDeck, trascina le azioni della categoria **ClaudeCode Dashboard** sui tasti e apri una nuova sessione di Claude Code. Per rimuovere: `./install.py --uninstall`.
+Poi riavvia OpenDeck, trascina le azioni della categoria **ClaudeCode Dashboard** sui tasti e apri una nuova sessione di Claude Code. Per rimuovere: `node install.js --uninstall`.
 
-L'installer copia il plugin in `~/.config/opendeck/plugins/`, gli script in `~/.claude/claude-deck/` e aggiunge gli hook a `~/.claude/settings.json` (con backup, senza toccare quelli esistenti). Richiede Node 22+, `curl` e `python3`.
+L'installer copia il plugin nella cartella di OpenDeck, gli script in `~/.claude/claude-deck/` e aggiunge gli hook a `~/.claude/settings.json` (con backup, senza toccare quelli esistenti). Richiede solo Node 22+. Se la cartella dei plugin è diversa, usa `--plugins-dir`.
+
+## Sistemi supportati
+
+| Sistema | Stato |
+|---|---|
+| Linux | provato dal vivo (versione 0.1) |
+| macOS | **sperimentale**: non provato con un deck reale |
+| Windows | **sperimentale**: non provato con un deck reale |
+
+Cartelle dei plugin usate dall'installer: `~/.config/opendeck/plugins` (Linux), `~/Library/Application Support/opendeck/plugins` (macOS), `%APPDATA%\opendeck\plugins` (Windows). Le ultime due sono dedotte e non verificate. Su macOS e Windows `node` (22+) deve essere nel PATH visto da OpenDeck. Su macOS i limiti vengono letti dalla voce `Claude Code-credentials` del Portachiavi (nome non documentato): il sistema chiede il permesso al primo accesso.
 
 ## Tasti
 
@@ -54,13 +64,13 @@ Alterna `default`, `opus`, `sonnet`, `haiku`, `fable` scrivendo il campo `model`
 L'app desktop di Claude non espone il proprio accesso, quindi serve una di queste due fonti:
 
 1. **Login da terminale** (consigliato): esegui una volta `claude auth login`. Il plugin legge `~/.claude/.credentials.json` e interroga `api.anthropic.com/api/oauth/usage` ogni 2 minuti. Il token non viene mai modificato né rinnovato: se il tasto mostra SCADUTO, apri Claude Code da terminale. L'endpoint non è documentato e può cambiare.
-2. **Statusline** (solo Claude Code da terminale): `./install.py --statusline`. I limiti si aggiornano mentre usi la CLI.
+2. **Statusline** (solo Claude Code da terminale): `node install.js --statusline`. I limiti si aggiornano mentre usi la CLI.
 
 Se `claude` non è nel PATH, installa la CLI di Claude Code; quella inclusa nell'app desktop è in `~/.config/Claude/claude-code/<versione>/<hash>/claude`.
 
 ## Sicurezza
 
-- Il plugin ascolta solo sul socket Unix `$XDG_RUNTIME_DIR/claude-deck.sock`, leggibile solo dal tuo utente. Nessuna porta di rete.
+- Il plugin ascolta solo in locale (socket Unix su Linux e macOS, named pipe su Windows), senza porte di rete. Le risposte sono firmate con un segreto salvato in `~/.claude/claude-deck/token`: senza firma valida gli hook le ignorano.
 - Se il plugin è spento, gli hook non fanno nulla. Dopo circa 10 minuti senza risposta la richiesta lascia il deck, senza decidere.
 - Le pressioni nei primi 0,7 s di una nuova richiesta sono ignorate.
 - Il bordo rosso e la scritta PERICOLOSO (basta comunque una pressione breve) si basano su un elenco di comandi noti (`rm -rf`, `sudo`, `git push --force`…): è un aiuto, non una garanzia. Leggi tutte le pagine prima di consentire.

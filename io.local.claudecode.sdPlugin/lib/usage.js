@@ -1,10 +1,12 @@
 // Limiti di utilizzo. Due fonti, vince il dato più recente:
-//  1. endpoint OAuth, con il token di `claude auth login` (sola lettura, mai rinnovato);
+//  1. endpoint OAuth, con il token di `claude auth login` (file, o Portachiavi su macOS;
+//     sola lettura, mai rinnovato);
 //  2. campo rate_limits della statusline, inoltrato sul socket da hooks/statusline.sh.
 "use strict";
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { execFile } = require("node:child_process");
 
 const ENDPOINT = process.env.CLAUDE_DECK_USAGE_URL || "https://api.anthropic.com/api/oauth/usage";
 const CRED = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), ".credentials.json");
@@ -33,12 +35,22 @@ function fromStatusline(json) {
   if (ok) usage.problem = null;
 }
 
+// Su macOS il login sta nel Portachiavi; il file esiste solo come ripiego.
+async function credentials() {
+  try { return JSON.parse(fs.readFileSync(CRED, "utf8")).claudeAiOauth; } catch {}
+  if (process.platform !== "darwin" || process.env.CLAUDE_CONFIG_DIR) return null;
+  return new Promise((resolve) => {
+    execFile("/usr/bin/security", ["find-generic-password", "-s", "Claude Code-credentials", "-w"], { timeout: 30_000 }, (err, out) => {
+      try { resolve(err ? null : JSON.parse(out).claudeAiOauth); } catch { resolve(null); }
+    });
+  });
+}
+
 async function poll() {
   if (busy || Date.now() < usage.nextPoll) return;
   busy = true;
   try {
-    let oauth;
-    try { oauth = JSON.parse(fs.readFileSync(CRED, "utf8")).claudeAiOauth; } catch {}
+    const oauth = await credentials();
     if (!oauth?.accessToken) return fail("login", 30_000);
     if (oauth.expiresAt && Date.now() > oauth.expiresAt) return fail("expired", 30_000);
     const res = await fetch(ENDPOINT, {

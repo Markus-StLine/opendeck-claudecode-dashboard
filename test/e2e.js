@@ -10,7 +10,9 @@ const { spawn } = require("node:child_process");
 
 const root = path.join(__dirname, "..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-"));
-const env = { ...process.env, CLAUDE_DECK_SOCKET: path.join(tmp, "s.sock"), CLAUDE_CONFIG_DIR: tmp };
+const windows = process.platform === "win32";
+const channel = (name) => (windows ? `\\\\.\\pipe\\${path.basename(tmp)}-${name}` : path.join(tmp, `${name}.sock`));
+const env = { ...process.env, CLAUDE_DECK_SOCKET: channel("s"), CLAUDE_CONFIG_DIR: tmp };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const images = {}, events = [];
 let socket, child;
@@ -43,13 +45,13 @@ function read(d) {
 async function press(context, ms = 50) {
   frame({ event: "keyDown", context }); await sleep(ms); frame({ event: "keyUp", context }); await sleep(120);
 }
-function hook(kind, json, script = "deck-hook.sh") {
-  const p = spawn(path.join(root, "hooks", script), kind ? [kind] : [], { env, detached: true });
+function hook(kind, json, extra = {}) {
+  const p = spawn(process.execPath, [path.join(root, "hooks", "deck-hook.js"), kind], { env: { ...env, ...extra } });
   let out = "";
   p.stdout.on("data", (d) => (out += d));
   p.stdin.end(JSON.stringify(json));
   const done = new Promise((r) => p.on("close", (code) => r({ code, out })));
-  done.kill = () => process.kill(-p.pid);
+  done.kill = () => p.kill();
   return done;
 }
 const perm = (command, extra = {}) => ({ hook_event_name: "PermissionRequest", session_id: "s1", cwd: "/x/progetto", tool_name: "Bash", tool_input: { command }, ...extra });
@@ -66,10 +68,18 @@ async function main() {
     socket = s; s.on("data", read);
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  child = spawn(path.join(root, "io.local.claudecode.sdPlugin", "run.sh"), ["-port", server.address().port, "-pluginUUID", "u", "-registerEvent", "registerPlugin", "-info", "{}"], { env, stdio: "inherit" });
+  const plugin = path.join(root, "io.local.claudecode.sdPlugin");
+  const [command, first] = process.platform === "linux" ? [path.join(plugin, "run.sh"), []] : [process.execPath, [path.join(plugin, "plugin.js")]];
+  child = spawn(command, [...first, "-port", server.address().port, "-pluginUUID", "u", "-registerEvent", "registerPlugin", "-info", "{}"], { env, stdio: "inherit" });
   await sleep(700);
   assert.equal(events[0].event, "registerPlugin");
-  assert.equal(fs.statSync(env.CLAUDE_DECK_SOCKET).mode & 0o077, 0, "socket privato");
+  if (!windows) assert.equal(fs.statSync(env.CLAUDE_DECK_SOCKET).mode & 0o077, 0, "socket privato");
+
+  // Un processo che occupa il canale senza conoscere il segreto viene ignorato.
+  const impostor = http.createServer((req, res) => { res.setHeader("x-deck-auth", "0".repeat(64)); res.end('{"hookSpecificOutput":{"decision":{"behavior":"allow"}}}'); });
+  await new Promise((r) => impostor.listen(channel("falso"), r));
+  assert.equal((await hook("permission", perm("ls"), { CLAUDE_DECK_SOCKET: channel("falso") })).out, "");
+  impostor.close();
 
   // Senza tasti sul deck la richiesta non viene trattenuta.
   assert.equal((await hook("permission", perm("ls"))).out, "");
@@ -80,7 +90,7 @@ async function main() {
   assert.match(images.limits, /LOGIN/);
 
   const reset = Math.floor(Date.now() / 1000) + 3600;
-  await hook(null, { model: { display_name: "M" }, rate_limits: { five_hour: { used_percentage: 42, resets_at: reset }, seven_day: { used_percentage: 93, resets_at: reset } } }, "statusline.sh");
+  await hook("statusline", { model: { display_name: "M" }, rate_limits: { five_hour: { used_percentage: 42, resets_at: reset }, seven_day: { used_percentage: 93, resets_at: reset } } });
   await sleep(400);
   assert.match(images.limits, />42<tspan/);
   const shots = { limiti: images.limits };
@@ -98,19 +108,25 @@ async function main() {
   assert.deepEqual(await decision(p), { behavior: "allow" });
 
   p = hook("permission", perm("ls"));
-  await sleep(900); await press("deny");
+  await sleep(1100); await press("deny");
   assert.equal((await decision(p)).behavior, "deny");
 
   // Comando pericoloso: segnalato, ma basta una pressione breve.
+  p = hook("permission", perm("Remove-Item -Recurse -Force C:/x", { tool_name: "PowerShell" }));
+  await sleep(1100);
+  assert.match(images.allow, /PERICOLOSO/);
+  await press("deny");
+  await p;
+
   p = hook("permission", perm("sudo rm -rf /tmp/x <&>"));
-  await sleep(900); assert.match(images.allow, /PERICOLOSO/);
+  await sleep(1100); assert.match(images.allow, /PERICOLOSO/);
   shots.pericolo = images.request;
   await press("allow");
     assert.equal((await decision(p)).behavior, "allow");
 
   const rule = { type: "addRules", rules: [{ toolName: "Bash", ruleContent: "npm test" }], behavior: "allow", destination: "localSettings" };
   p = hook("permission", perm("npm test", { permission_suggestions: [rule] }));
-  await sleep(900); await press("always");
+  await sleep(1100); await press("always");
   assert.deepEqual((await decision(p)).updatedPermissions, [rule]);
 
   // Risolta a schermo: PostToolUse la toglie dal deck.
@@ -130,10 +146,10 @@ async function main() {
     { question: "Quali test?", header: "Test", multiSelect: true, options: [{ label: "Unit" }, { label: "E2E" }, { label: "Lint" }] },
   ];
   p = hook("permission", { ...perm(""), tool_name: "AskUserQuestion", tool_input: { questions } });
-  await sleep(900);
+  await sleep(1100);
   shots.domanda = images.request; shots.opzione = images.opt2;
   await press("opt2");
-  await sleep(900);
+  await sleep(1100);
   await press("opt3"); await press("opt1");
   shots.selezionata = images.opt1;
   await press("allow");
@@ -150,13 +166,13 @@ async function main() {
   await hook("event", { hook_event_name: "UserPromptSubmit", session_id: "s1", cwd: "/x/progetto", permission_mode: "auto" });
   await sleep(400);
   assert.match(images.mode, />DA APP<.*>ora: automatico</);
-  assert.equal((await hook(null, {}, "mode.sh")).out, "");
+  assert.equal((await hook("mode", {})).out, "");
   await press("mode");
   assert.match(images.mode, /forzato dal deck/);
   shots.modo = images.mode;
-  assert.equal(JSON.parse((await hook(null, {}, "mode.sh")).out).hookSpecificOutput.permissionDecision, "ask");
+  assert.equal(JSON.parse((await hook("mode", {})).out).hookSpecificOutput.permissionDecision, "ask");
   await press("mode");
-  assert.equal((await hook(null, {}, "mode.sh")).out, "");
+  assert.equal((await hook("mode", {})).out, "");
 
   // Modello: cambia solo il campo "model", senza toccare il resto.
   const file = path.join(tmp, "settings.json"), saved = () => JSON.parse(fs.readFileSync(file, "utf8"));

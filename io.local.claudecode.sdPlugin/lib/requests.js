@@ -8,7 +8,7 @@ const sessions = new Map(); // session_id -> { project, state, at }
 let shownSince = 0, seq = 0;
 let appMode = null;        // ultimo permission_mode ricevuto da una sessione
 
-const DANGER = /\brm\s+(-\S*[rf]|--recursive|--force)|\bsudo\b|\bdoas\b|\bmkfs|\bdd\s+if=|\bgit\s+(push\b.*(--force|-f\b)|reset\s+--hard|clean\s+-\S*f)|\b(curl|wget)\b[^|]*\|\s*(ba|z|fi)?sh\b|\bchmod\s+(-R\s+)?777\b|>\s*\/dev\/sd|\b(shutdown|reboot|poweroff)\b/;
+const DANGER = /\brm\s+(-\S*[rf]|--recursive|--force)|\bsudo\b|\bdoas\b|\bmkfs|\bdd\s+if=|\bgit\s+(push\b.*(--force|-f\b)|reset\s+--hard|clean\s+-\S*f)|\b(curl|wget)\b[^|]*\|\s*(ba|z|fi)?sh\b|\bchmod\s+(-R\s+)?777\b|>\s*\/dev\/sd|\b(shutdown|reboot|poweroff)\b|\bRemove-Item\b[^|;]*-(Recurse|Force)|\b(rmdir|rd|del|erase)\s+\/[sq]\b|\bFormat-Volume\b|\bStop-Computer\b|\bRestart-Computer\b/i;
 
 function describe(tool, input = {}) {
   if (tool === "ExitPlanMode") return String(input.plan || "Approvare il piano?");
@@ -44,7 +44,7 @@ function add(ev, reply, ttl) {
   const item = {
     id: ++seq, session: ev.session_id, project: path.basename(ev.cwd || "") || "?",
     tool, input, text, reply, questions, qIndex: 0, answers: {}, picked: new Set(), page: 0,
-    danger: tool === "Bash" && DANGER.test(text),
+    danger: (tool === "Bash" || tool === "PowerShell") && DANGER.test(text),
     suggestions: Array.isArray(ev.permission_suggestions) ? ev.permission_suggestions : [],
     at: Date.now(),
   };

@@ -106,6 +106,10 @@ function onMessage({ event, context, action, device, payload }) {
   update();
 }
 
+if (typeof WebSocket !== "function") {
+  console.error("claude-code-deck: serve Node 22 o successivo, trovato " + process.version);
+  process.exit(1);
+}
 ws = new WebSocket(`ws://127.0.0.1:${args.port}`);
 ws.onopen = () => {
   send({ event: args.registerEvent, uuid: args.pluginUUID });

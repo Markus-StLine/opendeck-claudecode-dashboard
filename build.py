@@ -20,5 +20,5 @@ def pack(target, entries, prefix=""):
 
 shutil.rmtree(DIST, ignore_errors=True)
 DIST.mkdir()
-pack(DIST / f"{NAME}-{VERSION}.zip", [PLUGIN, "hooks", "test", "install.py", "README.md", "LICENSE", "docs"], f"{NAME}-{VERSION}/")
+pack(DIST / f"{NAME}-{VERSION}.zip", [PLUGIN, "hooks", "test", "install.js", "README.md", "LICENSE", "docs"], f"{NAME}-{VERSION}/")
 pack(DIST / f"{NAME}-{VERSION}.streamDeckPlugin", [PLUGIN])

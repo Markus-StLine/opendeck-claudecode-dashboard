@@ -2,7 +2,7 @@
   "Name": "OpenDeck ClaudeCode Dashboard",
   "Description": "Limiti, richieste e modello di Claude Code dal deck. Progetto non ufficiale.",
   "Author": "local",
-  "Version": "0.1.0",
+  "Version": "0.2.0",
   "Category": "ClaudeCode Dashboard",
   "CategoryIcon": "imgs/icon",
   "Icon": "imgs/icon",
@@ -13,6 +13,12 @@
   "OS": [
     {
       "Platform": "linux"
+    },
+    {
+      "Platform": "mac"
+    },
+    {
+      "Platform": "windows"
     }
   ],
   "CodePath": "plugin.js",
