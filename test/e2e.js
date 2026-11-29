@@ -215,14 +215,21 @@ async function main() {
   const file = path.join(tmp, "settings.json"), saved = () => JSON.parse(fs.readFileSync(file, "utf8"));
   fs.writeFileSync(file, JSON.stringify({ hooks: { Stop: [] } }));
   frame({ event: "willAppear", context: "model", action: "io.github.markus-stline.claudecode-dashboard.model", device: "d", payload: { settings: {}, coordinates: { row: 3, column: 1 } } });
-  await press("model");
-  assert.deepEqual(saved(), { hooks: { Stop: [] }, model: "opus" });
+  // Presses the key and waits for the file to change: slow runners write late.
+  const pressUntil = async (model) => {
+    await press("model");
+    for (let i = 0; i < 100 && saved().model !== model; i++) await sleep(50);
+    assert.deepEqual(saved(), { hooks: { Stop: [] }, ...(model && { model }) });
+  };
+  await pressUntil("opus");
   await shows("model", />OPUS</);
   shots.model = images.model;
-  for (let i = 0; i < 4; i++) await press("model");
-  assert.deepEqual(saved(), { hooks: { Stop: [] } });
+  for (const next of ["sonnet", "haiku", "fable", undefined]) await pressUntil(next);
   fs.writeFileSync(file, "{broken");
   await press("model");
+  const refused = () => events.some((e) => e.event === "showAlert" && e.context === "model");
+  for (let i = 0; i < 100 && !refused(); i++) await sleep(50);
+  assert.ok(refused());
   assert.equal(fs.readFileSync(file, "utf8"), "{broken");
 
   // Long press (macOS, Windows): opens the app menu and leaves the settings alone.
@@ -235,9 +242,11 @@ async function main() {
   assert.equal(opened(), "x");
   assert.equal(fs.readFileSync(file, "utf8"), "{}");
   fs.writeFileSync(menuExit, "2");
+  const alerts = () => events.filter((e) => e.event === "showAlert" && e.context === "model").length;
+  const before = alerts();
   await press("model", 900);
   await shows("model", />open Claude</);
-  assert.ok(events.some((e) => e.event === "showAlert" && e.context === "model"));
+  assert.equal(alerts(), before + 1);
   await sleep(3200);
   await shows("model", />CLI · hold: app</);
 
