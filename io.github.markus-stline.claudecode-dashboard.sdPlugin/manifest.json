@@ -2,7 +2,7 @@
   "Name": "OpenDeck ClaudeCode Dashboard",
   "Description": "Claude Code usage limits and permission prompts on your deck. Unofficial.",
   "Author": "Markus-StLine",
-  "Version": "0.1.2",
+  "Version": "0.1.3",
   "Category": "ClaudeCode Dashboard",
   "CategoryIcon": "imgs/icon",
   "Icon": "imgs/icon",

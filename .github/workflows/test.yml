@@ -20,3 +20,4 @@ jobs:
         env:
           XDG_RUNTIME_DIR: ${{ runner.temp }}
       - run: node test/install.js
+      - run: node test/usage.js

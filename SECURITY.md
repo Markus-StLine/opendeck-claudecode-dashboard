@@ -8,7 +8,7 @@ Security fixes go into new releases only.
 
 | Version | Supported |
 |---|---|
-| Latest release (0.1.2) | yes |
+| Latest release (0.1.3) | yes |
 | Older releases | no, please upgrade |
 
 ## Reporting a vulnerability
@@ -24,7 +24,7 @@ Understand this before installing it.
 | Capability | Details |
 |---|---|
 | Answer permission requests | The deck can **allow** a command or a file change, **always allow** it (saving the rule Claude Code suggests) or deny it, and it answers Claude's questions. Anyone who can touch your deck can do the same. |
-| Read your Claude Code login | The Limits key reads the OAuth token from `~/.claude/.credentials.json` (macOS: the `Claude Code-credentials` Keychain item). It does not change, refresh or save it. |
+| Read your Claude Code login | The Limits key reads the OAuth token from `~/.claude/.credentials.json` (macOS: the `Claude Code-credentials` Keychain item). When it expires, the plugin renews it with the refresh token (`platform.claude.com`, file logins only) and rewrites that file, keeping its permissions at `0600`. The macOS Keychain item is never written. |
 | Change Claude Code settings | The installer adds hooks to `~/.claude/settings.json`; a short press on Model writes its `model` field. |
 | Send keys (macOS, Windows) | A long press on Model brings the Claude app to the front and sends the model menu shortcut, only if Claude is the front application. On macOS this needs the Accessibility permission, which allows OpenDeck, **including its other plugins**, to control your Mac. |
 | Run an installer | The guided setup can run Anthropic's official Claude Code installer, only after you confirm. |

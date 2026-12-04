@@ -1,6 +1,6 @@
 // Usage limits. Two sources, the most recent data wins:
 //  1. OAuth endpoint, with the `claude auth login` token (file, or Keychain on macOS;
-//     read only, never refreshed);
+//     renewed when expired, file logins only);
 //  2. rate_limits field of the statusline, forwarded on the socket by hooks/deck-hook.js.
 "use strict";
 const fs = require("node:fs");
@@ -10,6 +10,8 @@ const { execFile } = require("node:child_process");
 
 const ENDPOINT = process.env.CLAUDE_DECK_USAGE_URL || "https://api.anthropic.com/api/oauth/usage";
 const CRED = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), ".credentials.json");
+const TOKEN_URL = process.env.CLAUDE_DECK_TOKEN_URL || "https://platform.claude.com/v1/oauth/token";
+const CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"; // Claude Code's public OAuth client
 const POLL = 120_000;
 
 const usage = { windows: { "5h": null, "7d": null }, updated: 0, problem: "nodata", nextPoll: 0 };
@@ -46,11 +48,39 @@ async function credentials() {
   });
 }
 
+// Renews an expired login, like Claude Code does. File logins only (not the macOS Keychain).
+// The file is re-read first: if Claude Code already renewed it, nothing is sent.
+async function refresh() {
+  let all;
+  try { all = JSON.parse(fs.readFileSync(CRED, "utf8")); } catch { return null; }
+  const o = all.claudeAiOauth;
+  if (!o?.refreshToken) return null;
+  if (!o.expiresAt || Date.now() < o.expiresAt - 60_000) return o;
+  const res = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "User-Agent": "claude-code-deck/1.0" },
+    body: JSON.stringify({ grant_type: "refresh_token", refresh_token: o.refreshToken, client_id: CLIENT_ID }),
+    redirect: "error",
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) return null;
+  const j = await res.json();
+  if (!j.access_token) return null;
+  o.accessToken = j.access_token;
+  if (j.refresh_token) o.refreshToken = j.refresh_token;
+  o.expiresAt = Date.now() + (j.expires_in || 3600) * 1000;
+  const tmp = `${CRED}.deck.${process.pid}`;
+  fs.writeFileSync(tmp, JSON.stringify(all), { mode: 0o600 });
+  fs.renameSync(tmp, CRED);
+  return o;
+}
+
 async function poll() {
   if (busy || Date.now() < usage.nextPoll) return;
   busy = true;
   try {
-    const oauth = await credentials();
+    let oauth = await credentials();
+    if (oauth?.expiresAt && Date.now() > oauth.expiresAt - 60_000) oauth = await refresh() || oauth;
     if (!oauth?.accessToken) return fail("login", 30_000);
     if (oauth.expiresAt && Date.now() > oauth.expiresAt) return fail("expired", 30_000);
     const res = await fetch(ENDPOINT, {

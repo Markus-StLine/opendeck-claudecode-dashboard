@@ -102,7 +102,7 @@ Cycles through `default`, `opus`, `sonnet`, `haiku`, `fable` by writing the `mod
 
 The Claude desktop app does not expose its login, so one of these two sources is needed:
 
-1. **Terminal login** (recommended): run `claude auth login` once. The plugin reads `~/.claude/.credentials.json` and queries `api.anthropic.com/api/oauth/usage` every 2 minutes. The token is never changed or refreshed: if the key shows EXPIRED, open Claude Code from a terminal. The endpoint is undocumented and may change.
+1. **Terminal login** (recommended): run `claude auth login` once. The plugin reads `~/.claude/.credentials.json` and queries `api.anthropic.com/api/oauth/usage` every 2 minutes. When the token expires, the plugin renews it like Claude Code does (file logins only, not the macOS Keychain) and saves it back to the same file. If the key still shows EXPIRED, run `claude auth login` again. The endpoint is undocumented and may change.
 2. **Statusline** (terminal Claude Code only): `node install.js --statusline`. The limits update while you use the CLI.
 
 The Claude desktop app alone is not enough for either source. If the `claude` command is not found, install the Claude Code CLI; on Windows, in PowerShell:
